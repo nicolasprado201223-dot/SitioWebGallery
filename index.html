@@ -698,71 +698,6 @@
         }
 
         /* =====================================================================
-           BARRA DESLIZABLE LATERAL PARA RECORRER LA GALERÍA (60/120 FPS)
-           ===================================================================== */
-        .gallery-scrubber {
-            position: fixed;
-            top: clamp(68px, 11vh, 104px);
-            bottom: clamp(86px, 14vh, 114px);
-            right: clamp(3px, 0.8vw, 8px);
-            width: 28px;
-            z-index: 130;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            touch-action: none;
-            user-select: none;
-            transform: translateZ(0);
-        }
-
-        .gallery-scrubber-track {
-            position: relative;
-            width: 6px;
-            height: 100%;
-            border-radius: 999px;
-            background-color: rgba(255, 255, 255, 0.16);
-            box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.85);
-        }
-
-        .gallery-scrubber-thumb {
-            position: absolute;
-            left: 50%;
-            top: 0;
-            width: 9px;
-            height: 52px;
-            border-radius: 999px;
-            transform: translate3d(-50%, 0px, 0);
-            will-change: transform;
-            background: #ffffff;
-            border: 1px solid rgba(0, 0, 0, 0.45);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.92);
-            transition: width 0.15s ease;
-        }
-
-        .gallery-scrubber.is-scrubbing .gallery-scrubber-thumb,
-        .gallery-scrubber:hover .gallery-scrubber-thumb {
-            width: 12px;
-        }
-
-        .gallery-scrubber-bubble {
-            position: fixed;
-            right: clamp(32px, 4.5vw, 44px);
-            top: 50%;
-            transform: translate3d(0, -50%, 0);
-            z-index: 36;
-            padding: 6px 11px;
-            border-radius: 12px;
-            background-color: var(--bg-elevated);
-            border: 1px solid var(--border-strong);
-            color: var(--text-primary);
-            font-size: 11px;
-            font-weight: 600;
-            white-space: nowrap;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.94);
-            pointer-events: none;
-        }
-
-        /* =====================================================================
            DOCK INFERIOR FLOTANTE
            ===================================================================== */
         .dock-wrap {
@@ -1230,13 +1165,6 @@
             </div>
         </main>
 
-        <div id="galleryScrubber" class="gallery-scrubber hidden" role="slider" aria-label="Desplazarse por la galería" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
-            <div class="gallery-scrubber-track">
-                <div id="galleryScrubberThumb" class="gallery-scrubber-thumb"></div>
-            </div>
-        </div>
-        <div id="galleryScrubberBubble" class="gallery-scrubber-bubble hidden" aria-hidden="true">0 / 0</div>
-
         <nav class="dock-wrap" aria-label="Controles de la galería">
             <div class="dock-pill">
                 <button type="button" id="dockAddBtn" class="dock-btn is-accent" aria-label="Agregar">
@@ -1542,11 +1470,14 @@
                 dragOriginX: 0,
                 dragOriginY: 0,
                 isDragging: false,
-                isScrubbing: false,
-                scrollRafId: 0,
+                smoothScrollRafId: 0,
+                targetScrollY: 0,
+                currentScrollY: 0,
+                touchScrollLastY: 0,
+                touchScrollVelocity: 0,
+                touchScrollLastTime: 0,
+                isTouchScrolling: false,
                 cachedMaxScroll: 0,
-                cachedTrackHeight: 240,
-                cachedThumbHeight: 52,
                 inactivityTimer: null,
                 hiddenLockTimer: null,
                 audioCtx: null,
@@ -2082,8 +2013,6 @@
                 if (pwdInput) pwdInput.value = '';
                 closeAllDialogs(true);
                 $('galleryShell')?.classList.add('hidden');
-                $('galleryScrubber')?.classList.add('hidden');
-                $('galleryScrubberBubble')?.classList.add('hidden');
                 $('authScreen')?.classList.remove('hidden');
                 startLockDate();
                 triggerPageEntryAnimation();
@@ -2105,7 +2034,6 @@
                 await loadGallery();
                 requestAnimationFrame(() => {
                     measureScrollLayout();
-                    syncGalleryScrubber(false);
                 });
             }
 
@@ -2796,7 +2724,6 @@
                     renderGrid();
                     requestAnimationFrame(() => {
                         measureScrollLayout();
-                        syncGalleryScrubber(false);
                     });
 
                     if (wasSingleViewer) {
@@ -2838,7 +2765,6 @@
                 if (!Array.isArray(state.photos) || state.photos.length === 0) {
                     emptyBox?.classList.remove('hidden');
                     measureScrollLayout();
-                    syncGalleryScrubber(false);
                     return;
                 }
 
@@ -2891,81 +2817,64 @@
                 syncSelectUi();
                 requestAnimationFrame(() => {
                     measureScrollLayout();
-                    syncGalleryScrubber(false);
                 });
             }
 
             function measureScrollLayout() {
                 const docEl = document.documentElement;
-                const scrubber = $('galleryScrubber');
-                const thumb = $('galleryScrubberThumb');
                 state.cachedMaxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
-                if (scrubber) {
-                    state.cachedTrackHeight = Math.max(60, scrubber.clientHeight || 240);
-                }
-                if (thumb) {
-                    state.cachedThumbHeight = thumb.offsetHeight || 52;
+            }
+
+            function stopSmoothGalleryScroll() {
+                if (state.smoothScrollRafId) {
+                    cancelAnimationFrame(state.smoothScrollRafId);
+                    state.smoothScrollRafId = 0;
                 }
             }
 
-            function syncGalleryScrubber(showBubble = false) {
-                const scrubber = $('galleryScrubber');
-                const thumb = $('galleryScrubberThumb');
-                const bubble = $('galleryScrubberBubble');
-                if (!scrubber || !thumb) return;
+            function isAnyOverlayOpen() {
+                return (
+                    !$('viewerModal')?.classList.contains('hidden') ||
+                    !$('uploadModal')?.classList.contains('hidden') ||
+                    !$('keyModal')?.classList.contains('hidden') ||
+                    !$('deleteModal')?.classList.contains('hidden')
+                );
+            }
 
-                const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-                const maxScroll = state.cachedMaxScroll;
-                const hasOverflow = state.unlocked && maxScroll > 16;
+            function startSmoothGalleryScrollLoop() {
+                if (state.smoothScrollRafId) return;
+                const step = () => {
+                    state.smoothScrollRafId = 0;
+                    if (!state.unlocked || isAnyOverlayOpen()) return;
 
-                scrubber.classList.toggle('hidden', !hasOverflow);
-                if (!hasOverflow) {
-                    bubble?.classList.add('hidden');
-                    return;
-                }
-
-                const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, scrollTop / maxScroll)) : 0;
-                const travel = Math.max(0, state.cachedTrackHeight - state.cachedThumbHeight);
-                const topPx = ratio * travel;
-
-                thumb.style.transform = `translate3d(-50%, ${topPx}px, 0)`;
-                scrubber.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
-
-                if (bubble) {
-                    if (showBubble || state.isScrubbing) {
-                        const total = state.photos.length;
-                        const currentApprox = total > 0 ? Math.min(total, Math.max(1, Math.round(ratio * (total - 1)) + 1)) : 0;
-                        bubble.textContent = `${currentApprox} / ${total} · ${Math.round(ratio * 100)}%`;
-                        bubble.classList.remove('hidden');
-                    } else {
-                        bubble.classList.add('hidden');
+                    const diff = state.targetScrollY - state.currentScrollY;
+                    if (Math.abs(diff) < 0.5) {
+                        state.currentScrollY = state.targetScrollY;
+                        window.scrollTo({ top: state.currentScrollY, behavior: 'auto' });
+                        return;
                     }
+
+                    state.currentScrollY += diff * 0.34;
+                    window.scrollTo({ top: state.currentScrollY, behavior: 'auto' });
+                    state.smoothScrollRafId = requestAnimationFrame(step);
+                };
+                state.smoothScrollRafId = requestAnimationFrame(step);
+            }
+
+            function impulseGalleryScroll(deltaPx) {
+                if (!state.unlocked || isAnyOverlayOpen()) return;
+                measureScrollLayout();
+                if (state.cachedMaxScroll <= 0) return;
+
+                if (!state.smoothScrollRafId) {
+                    const realY = window.scrollY || document.documentElement.scrollTop || 0;
+                    state.currentScrollY = realY;
+                    state.targetScrollY = realY;
                 }
-            }
 
-            function scheduleScrollSync() {
-                if (state.scrollRafId) return;
-                state.scrollRafId = requestAnimationFrame(() => {
-                    state.scrollRafId = 0;
-                    syncGalleryScrubber(state.isScrubbing);
-                });
-            }
-
-            function scrubToClientY(clientY) {
-                const scrubber = $('galleryScrubber');
-                if (!scrubber) return;
-                const rect = scrubber.getBoundingClientRect();
-                const thumbHeight = state.cachedThumbHeight || 52;
-                const usable = Math.max(1, rect.height - thumbHeight);
-                const relY = Math.max(0, Math.min(usable, clientY - rect.top - thumbHeight / 2));
-                const ratio = relY / usable;
-
-                window.scrollTo({
-                    top: ratio * state.cachedMaxScroll,
-                    behavior: 'auto'
-                });
+                state.targetScrollY = Math.max(0, Math.min(state.cachedMaxScroll, state.targetScrollY + deltaPx));
                 resetInactivityTimer();
-                scheduleScrollSync();
+                startSmoothGalleryScrollLoop();
             }
 
             function openViewer(index) {
@@ -3381,64 +3290,86 @@
 
                 bindViewerGestures();
 
-                // Barra deslizable lateral de la galería (sincronizada con requestAnimationFrame)
-                const scrubber = $('galleryScrubber');
-                scrubber?.addEventListener('pointerdown', (e) => {
-                    e.preventDefault();
-                    measureScrollLayout();
-                    state.isScrubbing = true;
-                    scrubber.classList.add('is-scrubbing');
-                    try {
-                        scrubber.setPointerCapture(e.pointerId);
-                    } catch (_) {
-                        // Ignorar si no soporta pointer capture
-                    }
-                    scrubToClientY(e.clientY);
-                });
-
-                scrubber?.addEventListener('pointermove', (e) => {
-                    if (!state.isScrubbing) return;
-                    scrubToClientY(e.clientY);
-                });
-
-                const endScrub = () => {
-                    if (!state.isScrubbing) return;
-                    state.isScrubbing = false;
-                    scrubber?.classList.remove('is-scrubbing');
-                    scheduleScrollSync();
-                };
-
-                scrubber?.addEventListener('pointerup', endScrub);
-                scrubber?.addEventListener('pointercancel', endScrub);
-
-                scrubber?.addEventListener('keydown', (e) => {
-                    measureScrollLayout();
-                    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-                    const maxScroll = state.cachedMaxScroll;
-                    if (maxScroll <= 0) return;
-                    const step = Math.max(80, window.innerHeight * 0.25);
-                    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-                        e.preventDefault();
-                        window.scrollTo({ top: Math.min(maxScroll, scrollTop + step), behavior: 'auto' });
-                        syncGalleryScrubber(true);
-                    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-                        e.preventDefault();
-                        window.scrollTo({ top: Math.max(0, scrollTop - step), behavior: 'auto' });
-                        syncGalleryScrubber(true);
-                    }
-                });
-
                 window.addEventListener('scroll', () => {
                     if (state.unlocked) {
+                        if (!state.smoothScrollRafId) {
+                            const y = window.scrollY || document.documentElement.scrollTop || 0;
+                            state.currentScrollY = y;
+                            state.targetScrollY = y;
+                        }
                         resetInactivityTimer();
-                        scheduleScrollSync();
                     }
                 }, { passive: true });
+
+                // Desplazamiento rápido y fluido con rueda del ratón / trackpad
+                window.addEventListener('wheel', (e) => {
+                    if (!state.unlocked || isAnyOverlayOpen()) return;
+                    if (e.ctrlKey) return;
+
+                    let dy = e.deltaY;
+                    if (e.deltaMode === 1) dy *= 36;
+                    else if (e.deltaMode === 2) dy *= window.innerHeight;
+
+                    if (Math.abs(dy) < 0.1) return;
+                    e.preventDefault();
+                    impulseGalleryScroll(dy * 2.15);
+                }, { passive: false });
+
+                // Desplazamiento rápido con el dedo e impulso al soltar en pantallas táctiles
+                const galleryMain = $('galleryMain');
+                galleryMain?.addEventListener('touchstart', (e) => {
+                    if (!state.unlocked || isAnyOverlayOpen()) return;
+                    if (!e.touches || e.touches.length !== 1) return;
+                    stopSmoothGalleryScroll();
+                    state.isTouchScrolling = true;
+                    state.touchScrollLastY = e.touches[0].clientY;
+                    state.touchScrollLastTime = performance.now();
+                    state.touchScrollVelocity = 0;
+                    const realY = window.scrollY || document.documentElement.scrollTop || 0;
+                    state.currentScrollY = realY;
+                    state.targetScrollY = realY;
+                }, { passive: true });
+
+                galleryMain?.addEventListener('touchmove', (e) => {
+                    if (!state.isTouchScrolling || !state.unlocked || isAnyOverlayOpen()) return;
+                    if (!e.touches || e.touches.length !== 1) return;
+
+                    const now = performance.now();
+                    const currentY = e.touches[0].clientY;
+                    const rawDelta = state.touchScrollLastY - currentY;
+                    const dt = Math.max(8, now - state.touchScrollLastTime);
+
+                    state.touchScrollLastY = currentY;
+                    state.touchScrollLastTime = now;
+
+                    // Amplifica ligeramente el recorrido del dedo para bajar/subir más rápido
+                    const boostedDelta = rawDelta * 1.45;
+                    state.touchScrollVelocity = boostedDelta / dt;
+
+                    measureScrollLayout();
+                    const nextY = Math.max(0, Math.min(state.cachedMaxScroll, (window.scrollY || 0) + boostedDelta));
+                    state.currentScrollY = nextY;
+                    state.targetScrollY = nextY;
+                    window.scrollTo({ top: nextY, behavior: 'auto' });
+                    resetInactivityTimer();
+                    e.preventDefault();
+                }, { passive: false });
+
+                const finishTouchGalleryScroll = () => {
+                    if (!state.isTouchScrolling) return;
+                    state.isTouchScrolling = false;
+                    // Inercia rápida al levantar el dedo
+                    if (Math.abs(state.touchScrollVelocity) > 0.15) {
+                        impulseGalleryScroll(state.touchScrollVelocity * 240);
+                    }
+                };
+
+                galleryMain?.addEventListener('touchend', finishTouchGalleryScroll, { passive: true });
+                galleryMain?.addEventListener('touchcancel', finishTouchGalleryScroll, { passive: true });
 
                 window.addEventListener('resize', () => {
                     if (state.unlocked) {
                         measureScrollLayout();
-                        scheduleScrollSync();
                     }
                     if (!$('viewerModal')?.classList.contains('hidden') && state.zoomScale > 1) {
                         clampPan();
@@ -3513,7 +3444,7 @@
 
                 window.addEventListener('beforeunload', () => {
                     if (state.fetchController) state.fetchController.abort();
-                    if (state.scrollRafId) cancelAnimationFrame(state.scrollRafId);
+                    stopSmoothGalleryScroll();
                     revokePreviews();
                     if (state.audioCtx && typeof state.audioCtx.close === 'function') {
                         state.audioCtx.close().catch(() => {});
