@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -2182,16 +2182,20 @@
                     if (!Array.isArray(entries)) return [];
 
                     const imgExt = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
+                    const cacheStamp = Date.now();
                     return entries
                         .filter((item) => item && item.type === 'file' && imgExt.test(item.name || '') && item.download_url)
-                        .map((item) => ({
-                            id: item.sha,
-                            name: item.name,
-                            path: item.path,
-                            sha: item.sha,
-                            url: item.download_url,
-                            isDemo: false
-                        }));
+                        .map((item) => {
+                            const sep = item.download_url.includes('?') ? '&' : '?';
+                            return {
+                                id: item.sha,
+                                name: item.name,
+                                path: item.path,
+                                sha: item.sha,
+                                url: `${item.download_url}${sep}t=${cacheStamp}`,
+                                isDemo: false
+                            };
+                        });
                 } finally {
                     clearTimeout(timer);
                     if (state.fetchController === controller) state.fetchController = null;
