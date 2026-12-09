@@ -3,9 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>galleryprado</title>
+    <meta name="theme-color" content="#070707">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="prado gallery">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="prado gallery">
+    <title>prado gallery</title>
     <link rel="preconnect" href="https://api.github.com" crossorigin>
     <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+    <link id="appManifestLink" rel="manifest" href="">
+    <link id="appleTouchIconLink" rel="apple-touch-icon" href="">
+    <link id="appFaviconLink" rel="icon" type="image/svg+xml" href="">
     <style>
         /* =====================================================================
            PALETA OSCURA EN NEGRO PROFUNDO (#070707) Y GRISES OSCUROS
@@ -490,6 +499,32 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            position: relative;
+        }
+
+        .install-app-chip {
+            position: absolute;
+            right: 4px;
+            top: 50%;
+            transform: translate3d(0, -50%, 0);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 32px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, var(--bg-hover) 0%, var(--bg-elevated) 100%);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 600;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.9);
+            transition: transform 0.2s var(--ease-out), border-color 0.2s ease;
+        }
+
+        .install-app-chip:hover {
+            border-color: rgba(255, 255, 255, 0.35);
+            transform: translate3d(0, calc(-50% - 1px), 0);
         }
 
         .gallery-brand-logo {
@@ -1119,7 +1154,7 @@
     <!-- =====================================================================
          PANTALLA DE BLOQUEO
          ===================================================================== -->
-    <section id="authScreen" aria-label="Acceso privado a galleryprado">
+    <section id="authScreen" aria-label="Acceso privado a prado gallery">
         <header class="lock-top-header">
             <h1 class="lock-brand-title stagger-title" aria-label="prado gallery">
                 <span class="lock-logo-line lock-logo-top">prado</span>
@@ -1177,6 +1212,14 @@
                 <span class="gallery-logo-top">prado</span>
                 <span class="gallery-logo-bottom">gallery</span>
             </h1>
+            <button type="button" id="installAppBtn" class="install-app-chip hidden" aria-label="Instalar aplicación">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Instalar app</span>
+            </button>
         </header>
 
         <main id="galleryMain" aria-label="Galería de fotos">
@@ -1394,6 +1437,65 @@
             'use strict';
 
             /* =================================================================
+               CONFIGURACIÓN DE PWA (MANIFEST + ÍCONO + INSTALACIÓN)
+               ================================================================= */
+            function setupPwaManifestAndIcons() {
+                try {
+                    const iconSvg = [
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">',
+                        '<rect width="512" height="512" rx="112" fill="#070707"/>',
+                        '<rect x="16" y="16" width="480" height="480" rx="98" fill="none" stroke="#282828" stroke-width="10"/>',
+                        '<text x="256" y="242" text-anchor="middle" fill="#ffffff" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="108" letter-spacing="-4">prado</text>',
+                        '<text x="256" y="330" text-anchor="middle" fill="#a6a6a6" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-weight="700" font-size="88" letter-spacing="-2">gallery</text>',
+                        '</svg>'
+                    ].join('');
+                    const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+                    const favicon = document.getElementById('appFaviconLink');
+                    const appleIcon = document.getElementById('appleTouchIconLink');
+                    if (favicon) favicon.href = iconDataUrl;
+                    if (appleIcon) appleIcon.href = iconDataUrl;
+
+                    const startUrl = window.location.href.split('#')[0];
+                    const scopeUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+                    const manifestObj = {
+                        name: 'prado gallery',
+                        short_name: 'prado gallery',
+                        description: 'Galería privada sincronizada con GitHub',
+                        start_url: startUrl,
+                        scope: scopeUrl,
+                        display: 'standalone',
+                        orientation: 'any',
+                        background_color: '#070707',
+                        theme_color: '#070707',
+                        icons: [
+                            {
+                                src: iconDataUrl,
+                                sizes: '192x192',
+                                type: 'image/svg+xml',
+                                purpose: 'any maskable'
+                            },
+                            {
+                                src: iconDataUrl,
+                                sizes: '512x512',
+                                type: 'image/svg+xml',
+                                purpose: 'any maskable'
+                            }
+                        ]
+                    };
+
+                    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                    const manifestUrl = URL.createObjectURL(manifestBlob);
+                    const manifestLink = document.getElementById('appManifestLink');
+                    if (manifestLink) manifestLink.href = manifestUrl;
+                } catch (_) {
+                    // Sin fallo si Blob o manifest no están disponibles
+                }
+            }
+
+            setupPwaManifestAndIcons();
+
+            /* =================================================================
                CONFIGURACIÓN DE GITHUB API, WORKER Y CONTRASEÑA INICIAL
                ================================================================= */
             const GITHUB_CONFIG = {
@@ -1413,6 +1515,7 @@
                 unlocked: false,
                 sessionPassword: DEFAULT_PASSWORD,
                 sessionToken: '',
+                deferredInstallPrompt: null,
                 photos: [],
                 viewerIndex: -1,
                 deleteIndex: -1,
@@ -3056,6 +3159,34 @@
             function initApp() {
                 if (state.initialized) return;
                 state.initialized = true;
+
+                // Capturar evento de instalación PWA cuando el navegador lo ofrezca
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    state.deferredInstallPrompt = e;
+                    $('installAppBtn')?.classList.remove('hidden');
+                });
+
+                window.addEventListener('appinstalled', () => {
+                    state.deferredInstallPrompt = null;
+                    $('installAppBtn')?.classList.add('hidden');
+                    showToast('prado gallery instalada como aplicación');
+                });
+
+                $('installAppBtn')?.addEventListener('click', async () => {
+                    resetInactivityTimer();
+                    const promptEvent = state.deferredInstallPrompt;
+                    if (!promptEvent) {
+                        showToast('Usa "Agregar a pantalla de inicio" en el menú de tu navegador');
+                        return;
+                    }
+                    promptEvent.prompt();
+                    const choice = await promptEvent.userChoice.catch(() => null);
+                    if (choice && choice.outcome === 'accepted') {
+                        state.deferredInstallPrompt = null;
+                        $('installAppBtn')?.classList.add('hidden');
+                    }
+                });
 
                 state.sessionToken = loadSavedToken();
                 const savedTokenInput = $('uploadTokenInput');
