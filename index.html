@@ -37,6 +37,7 @@
         html {
             background-color: var(--bg-void);
             color-scheme: dark;
+            scroll-behavior: auto;
         }
 
         html,
@@ -45,15 +46,25 @@
             padding: 0;
             min-height: 100%;
             background-color: var(--bg-void);
-            background-image:
-                radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 38%, rgba(0, 0, 0, 0) 70%),
-                linear-gradient(180deg, #121212 0%, #090909 42%, #040404 100%);
-            background-attachment: fixed;
             color: var(--text-primary);
             font-family: var(--font-ui);
             -webkit-font-smoothing: antialiased;
             -webkit-tap-highlight-color: transparent;
             overflow-x: hidden;
+            overscroll-behavior-y: contain;
+        }
+
+        /* Capa fija acelerada por GPU para el fondo y viñeta (evita repintar al hacer scroll) */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -1;
+            background:
+                radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(0, 0, 0, 0) 70%),
+                linear-gradient(180deg, #121212 0%, #090909 42%, #040404 100%);
+            transform: translateZ(0);
         }
 
         /* Sombra perimetral oscura cercana a los bordes de toda la pantalla */
@@ -64,6 +75,7 @@
             pointer-events: none;
             z-index: 120;
             box-shadow: inset 0 0 38px 6px rgba(0, 0, 0, 0.88);
+            transform: translateZ(0);
         }
 
         button,
@@ -108,8 +120,8 @@
         }
 
         @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
+            0% { transform: translate3d(-100%, 0, 0); }
+            100% { transform: translate3d(100%, 0, 0); }
         }
 
         @keyframes staggerReveal {
@@ -268,7 +280,7 @@
         .unlock-btn:focus-visible {
             outline: none;
             border-color: rgba(255, 255, 255, 0.3);
-            transform: translateY(-1px);
+            transform: translate3d(0, -1px, 0);
         }
 
         .unlock-btn:active {
@@ -383,7 +395,7 @@
 
         .btn-submit-light:hover:not(:disabled) {
             filter: brightness(0.97);
-            transform: translateY(-1px);
+            transform: translate3d(0, -1px, 0);
         }
 
         .btn-submit-light:active:not(:disabled) {
@@ -409,7 +421,7 @@
         }
 
         /* =====================================================================
-           BOTONES EQUILIBRADOS Y CUADRÍCULA DE FOTOS
+           BOTONES EQUILIBRADOS Y CUADRÍCULA DE FOTOS (OPTIMIZADA A ALTA FLUIDEZ)
            ===================================================================== */
         .pill-dark {
             min-height: 36px;
@@ -429,7 +441,7 @@
         .pill-dark:hover:not(:disabled) {
             color: var(--text-primary);
             border-color: rgba(255, 255, 255, 0.25);
-            transform: translateY(-1px);
+            transform: translate3d(0, -1px, 0);
         }
 
         .pill-dark:active:not(:disabled) {
@@ -452,7 +464,7 @@
 
         .pill-light:hover:not(:disabled) {
             filter: brightness(0.97);
-            transform: translateY(-1px);
+            transform: translate3d(0, -1px, 0);
         }
 
         .pill-light:active:not(:disabled) {
@@ -462,9 +474,6 @@
         #galleryShell {
             min-height: 100dvh;
             padding: clamp(10px, 2vw, 18px) clamp(8px, 2vw, 16px) clamp(92px, 14vh, 112px);
-            background:
-                radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 36%, rgba(0, 0, 0, 0) 68%),
-                linear-gradient(180deg, #121212 0%, #080808 48%, #040404 100%);
         }
 
         @media (min-width: 640px) {
@@ -517,6 +526,7 @@
             width: 100%;
             max-width: 1600px;
             margin: 0 auto;
+            contain: layout style;
         }
 
         @media (min-width: 640px) {
@@ -546,12 +556,12 @@
             overflow: hidden;
             background-color: var(--bg-surface);
             border: 1px solid var(--border-subtle);
-            box-shadow:
-                0 5px 12px rgba(0, 0, 0, 0.85),
-                inset 0 0 12px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.78);
             cursor: pointer;
+            contain: layout paint size;
             content-visibility: auto;
-            contain-intrinsic-size: 240px 180px;
+            contain-intrinsic-size: auto 240px auto 180px;
+            transform: translateZ(0);
         }
 
         .photo-tile.is-loading::after {
@@ -570,7 +580,9 @@
             object-fit: cover;
             object-position: center;
             opacity: 0;
-            transition: transform 0.22s var(--ease-out), opacity 0.25s ease;
+            transform: translate3d(0, 0, 0) scale(1);
+            backface-visibility: hidden;
+            transition: transform 0.2s var(--ease-out), opacity 0.2s ease;
         }
 
         .photo-tile.is-loaded img {
@@ -578,16 +590,16 @@
         }
 
         .photo-tile:hover img {
-            transform: scale(1.03);
+            transform: translate3d(0, 0, 0) scale(1.03);
         }
 
         .photo-tile.is-selected {
             border-color: #ffffff;
-            box-shadow: 0 0 0 2px #ffffff, 0 8px 18px rgba(0, 0, 0, 0.92);
+            box-shadow: 0 0 0 2px #ffffff, 0 6px 14px rgba(0, 0, 0, 0.9);
         }
 
         .photo-tile.is-selected img {
-            transform: scale(0.95);
+            transform: translate3d(0, 0, 0) scale(0.95);
             opacity: 0.78;
         }
 
@@ -618,7 +630,7 @@
             position: fixed;
             left: 50%;
             bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
-            transform: translateX(-50%);
+            transform: translate3d(-50%, 0, 0);
             z-index: 42;
             display: flex;
             align-items: center;
@@ -627,7 +639,6 @@
             border-radius: 20px;
             background: rgba(18, 18, 18, 0.96);
             border: 1px solid var(--border-strong);
-            backdrop-filter: blur(14px);
             box-shadow: 0 10px 24px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(255, 255, 255, 0.1);
             max-width: calc(100vw - 20px);
         }
@@ -652,7 +663,7 @@
         }
 
         /* =====================================================================
-           BARRA DESLIZABLE LATERAL PARA RECORRER LA GALERÍA
+           BARRA DESLIZABLE LATERAL PARA RECORRER LA GALERÍA (60/120 FPS)
            ===================================================================== */
         .gallery-scrubber {
             position: fixed;
@@ -666,6 +677,7 @@
             justify-content: center;
             touch-action: none;
             user-select: none;
+            transform: translateZ(0);
         }
 
         .gallery-scrubber-track {
@@ -680,15 +692,16 @@
         .gallery-scrubber-thumb {
             position: absolute;
             left: 50%;
-            top: 0%;
+            top: 0;
             width: 9px;
             height: 52px;
             border-radius: 999px;
-            transform: translate(-50%, 0%);
+            transform: translate3d(-50%, 0px, 0);
+            will-change: transform;
             background: #ffffff;
             border: 1px solid rgba(0, 0, 0, 0.45);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.92);
-            transition: transform 0.12s var(--ease-out), width 0.15s ease;
+            transition: width 0.15s ease;
         }
 
         .gallery-scrubber.is-scrubbing .gallery-scrubber-thumb,
@@ -700,7 +713,7 @@
             position: fixed;
             right: clamp(32px, 4.5vw, 44px);
             top: 50%;
-            transform: translateY(-50%);
+            transform: translate3d(0, -50%, 0);
             z-index: 36;
             padding: 6px 11px;
             border-radius: 12px;
@@ -727,6 +740,7 @@
             justify-content: center;
             padding: 0 12px;
             pointer-events: none;
+            transform: translateZ(0);
         }
 
         .dock-pill {
@@ -739,7 +753,6 @@
             max-width: calc(100vw - 20px);
             background: rgba(17, 17, 17, 0.96);
             border: 1px solid var(--border-mid);
-            backdrop-filter: blur(16px);
             box-shadow:
                 0 10px 24px rgba(0, 0, 0, 0.94),
                 inset 0 1px 0 rgba(255, 255, 255, 0.1);
@@ -781,7 +794,7 @@
             padding: 0 14px;
             gap: 8px;
             border-color: rgba(255, 255, 255, 0.28);
-            transform: translateY(-1px);
+            transform: translate3d(0, -1px, 0);
         }
 
         .dock-btn:active {
@@ -822,8 +835,7 @@
             position: fixed;
             inset: 0;
             z-index: 60;
-            background-color: rgba(6, 6, 6, 0.88);
-            backdrop-filter: blur(10px);
+            background-color: rgba(6, 6, 6, 0.9);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -1057,6 +1069,7 @@
             background-color: var(--bg-surface);
             box-shadow: 0 12px 30px rgba(0, 0, 0, 0.95);
             transform-origin: center center;
+            will-change: transform;
             user-select: none;
             -webkit-user-drag: none;
         }
@@ -1084,7 +1097,7 @@
             position: fixed;
             left: 50%;
             bottom: 84px;
-            transform: translateX(-50%);
+            transform: translate3d(-50%, 0, 0);
             z-index: 85;
             background-color: var(--bg-hover);
             border: 1px solid var(--border-strong);
@@ -1208,7 +1221,7 @@
                     <span class="dock-label">Seleccionar</span>
                 </button>
 
-                <button type="button" id="dockKeyBtn" class="dock-btn" aria-label="Clave y token">
+                <button type="button" id="dockKeyBtn" class="dock-btn" aria-label="Clave">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
                     </svg>
@@ -1253,7 +1266,7 @@
 
             <form id="uploadForm" novalidate>
                 <div class="field-group hidden">
-                    <label for="uploadTokenInput" class="field-label">Token de GitHub (necesario para subir o borrar en GitHub)</label>
+                    <label for="uploadTokenInput" class="field-label">Token de GitHub</label>
                     <input id="uploadTokenInput" type="password" class="field-input plain" placeholder="github_pat_..." autocomplete="off">
                 </div>
 
@@ -1281,14 +1294,14 @@
     </div>
 
     <!-- =====================================================================
-         MODAL: CAMBIAR CLAVE DE SESIÓN Y TOKEN LOCAL
+         MODAL: CAMBIAR CLAVE DE SESIÓN
          ===================================================================== -->
     <div id="keyModal" class="modal-backdrop is-top hidden" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
         <div class="modal-card">
             <div class="modal-head">
                 <div>
-                    <h2 id="keyModalTitle" class="modal-title">Clave y token</h2>
-                    <p class="modal-sub">Sin token solo puedes ver/abrir fotos públicas; con token puedes subir y borrar</p>
+                    <h2 id="keyModalTitle" class="modal-title">Cambiar clave</h2>
+                    <p class="modal-sub">Actualiza la contraseña de acceso para esta sesión</p>
                 </div>
                 <button type="button" class="modal-close" data-close-modal="keyModal" aria-label="Cerrar">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1304,7 +1317,7 @@
                     <input id="currentKeyInput" type="password" class="field-input plain" placeholder="Contraseña actual">
                 </div>
                 <div class="field-group">
-                    <label for="nextKeyInput" class="field-label">Nueva contraseña (opcional si solo cambias token)</label>
+                    <label for="nextKeyInput" class="field-label">Nueva contraseña</label>
                     <input id="nextKeyInput" type="password" class="field-input plain" placeholder="Nueva contraseña">
                 </div>
                 <div class="field-group">
@@ -1312,8 +1325,8 @@
                     <input id="repeatKeyInput" type="password" class="field-input plain" placeholder="Repite la nueva contraseña">
                 </div>
                 <div class="field-group hidden">
-                    <label for="ghTokenSettingInput" class="field-label">Token de GitHub (opcional, solo local)</label>
-                    <input id="ghTokenSettingInput" type="password" class="field-input plain" placeholder="Deja vacío para quitar o conservar" autocomplete="off">
+                    <label for="ghTokenSettingInput" class="field-label">Token de GitHub</label>
+                    <input id="ghTokenSettingInput" type="password" class="field-input plain" placeholder="" autocomplete="off">
                 </div>
 
                 <div id="keyStatus" class="alert-box hidden"></div>
@@ -1381,8 +1394,7 @@
             'use strict';
 
             /* =================================================================
-               CONFIGURACIÓN DE GITHUB API Y CONTRASEÑA INICIAL
-               (Sin token fijo en el código para que GitHub no bloquee la subida)
+               CONFIGURACIÓN DE GITHUB API, WORKER Y CONTRASEÑA INICIAL
                ================================================================= */
             const GITHUB_CONFIG = {
                 owner: 'nicolasprado201223-dot',
@@ -1393,7 +1405,7 @@
             };
 
             const TOKEN_STORAGE_KEY = 'galleryprado_gh_token_v1';
-            const DEFAULT_PASSWORD = '1234';
+            const DEFAULT_PASSWORD = '2602';
             const INACTIVITY_MS = 5 * 60 * 1000;
             const HIDDEN_LOCK_MS = 45 * 1000;
 
@@ -1428,6 +1440,10 @@
                 dragOriginY: 0,
                 isDragging: false,
                 isScrubbing: false,
+                scrollRafId: 0,
+                cachedMaxScroll: 0,
+                cachedTrackHeight: 240,
+                cachedThumbHeight: 52,
                 inactivityTimer: null,
                 hiddenLockTimer: null,
                 audioCtx: null,
@@ -1480,8 +1496,7 @@
                 if (getProxyUrl()) return true;
                 const token = getActiveToken();
                 if (!token) {
-                    showToast(`Necesitas un token de GitHub o un proxy para ${actionLabel}`);
-                    openKeyDialog();
+                    showToast(`Necesitas configurar el Worker para ${actionLabel}`);
                     return false;
                 }
                 return true;
@@ -1985,7 +2000,10 @@
                 playStartupSound();
                 resetInactivityTimer();
                 await loadGallery();
-                requestAnimationFrame(() => syncGalleryScrubber(false));
+                requestAnimationFrame(() => {
+                    measureScrollLayout();
+                    syncGalleryScrubber(false);
+                });
             }
 
             function resetInactivityTimer() {
@@ -2052,7 +2070,6 @@
                 const cur = $('currentKeyInput')?.value || '';
                 const next = $('nextKeyInput')?.value || '';
                 const rep = $('repeatKeyInput')?.value || '';
-                const nextToken = ($('ghTokenSettingInput')?.value || '').trim();
                 const status = $('keyStatus');
 
                 const showErr = (txt) => {
@@ -2067,37 +2084,25 @@
                     return;
                 }
 
-                const wantsPasswordChange = Boolean(next || rep);
-                if (wantsPasswordChange) {
-                    if (!next) {
-                        showErr('Escribe una nueva contraseña.');
-                        $('nextKeyInput')?.focus();
-                        return;
-                    }
-                    if (next !== rep) {
-                        showErr('La confirmación no coincide con la nueva contraseña.');
-                        $('repeatKeyInput')?.focus();
-                        return;
-                    }
-                    state.sessionPassword = next;
+                if (!next) {
+                    showErr('Escribe una nueva contraseña.');
+                    $('nextKeyInput')?.focus();
+                    return;
                 }
 
-                saveTokenLocally(nextToken);
+                if (next !== rep) {
+                    showErr('La confirmación no coincide con la nueva contraseña.');
+                    $('repeatKeyInput')?.focus();
+                    return;
+                }
+
+                state.sessionPassword = next;
                 closeModal('keyModal');
-
-                if (wantsPasswordChange && nextToken) {
-                    showToast('Contraseña y token actualizados');
-                } else if (wantsPasswordChange) {
-                    showToast('Contraseña actualizada para esta sesión');
-                } else if (nextToken) {
-                    showToast('Token guardado en este navegador');
-                } else {
-                    showToast('Token eliminado de este navegador');
-                }
+                showToast('Contraseña actualizada para esta sesión');
             }
 
             /* =================================================================
-               CARGA DE FOTOS (GITHUB + RESPALDO DEMO EN MEMORIA)
+               CARGA DE FOTOS REALES DESDE GITHUB
                ================================================================= */
             function getGhConfig() {
                 const owner = String(GITHUB_CONFIG.owner || '').trim();
@@ -2116,16 +2121,9 @@
                 const sub = $('uploadRepoSub');
                 if (!sub) return;
                 const cfg = getGhConfig();
-                if (!cfg) {
-                    sub.textContent = 'Modo demo en memoria';
-                    return;
-                }
+                if (!cfg) return;
                 const path = cfg.folder ? `/${cfg.folder}` : '';
-                const proxyUrl = getProxyUrl();
-                const modeNote = proxyUrl
-                    ? 'vía proxy (sin token aquí)'
-                    : (cfg.token ? 'con token local' : 'solo lectura sin token');
-                sub.textContent = `GitHub: ${cfg.owner}/${cfg.repo}${path} (${cfg.branch}) · ${modeNote}`;
+                sub.textContent = `GitHub: ${cfg.owner}/${cfg.repo}${path} (${cfg.branch})`;
             }
 
             function encodePath(p) {
@@ -2154,10 +2152,6 @@
                 });
             }
 
-            function getDemoCollection() {
-                return [];
-            }
-
             async function fetchGhImages(cfg) {
                 if (state.fetchController) state.fetchController.abort();
                 const controller = new AbortController();
@@ -2171,36 +2165,86 @@
                     const headers = { 'Accept': 'application/vnd.github+json' };
                     if (cfg.token) headers['Authorization'] = `Bearer ${cfg.token}`;
 
-                    let res = await fetch(url, { headers, signal: controller.signal, cache: 'no-cache' });
-                    if ((res.status === 401 || res.status === 403) && cfg.token) {
-                        saveTokenLocally('');
-                        res = await fetch(url, {
-                            headers: { 'Accept': 'application/vnd.github+json' },
-                            signal: controller.signal,
-                            cache: 'no-cache'
-                        });
-                    }
-                    if (res.status === 404) return [];
-                    if (!res.ok) {
-                        const body = await res.json().catch(() => ({}));
-                        throw new Error(body.message || `Error ${res.status} al cargar desde GitHub.`);
+                    let entries = null;
+                    let lastError = null;
+
+                    try {
+                        let res = await fetch(url, { headers, signal: controller.signal, cache: 'no-cache' });
+                        if ((res.status === 401 || res.status === 403) && cfg.token) {
+                            saveTokenLocally('');
+                            res = await fetch(url, {
+                                headers: { 'Accept': 'application/vnd.github+json' },
+                                signal: controller.signal,
+                                cache: 'no-cache'
+                            });
+                        }
+                        if (res.status === 404) {
+                            entries = [];
+                        } else if (res.ok) {
+                            entries = await res.json();
+                        } else {
+                            const body = await res.json().catch(() => ({}));
+                            lastError = new Error(body.message || `Error ${res.status} al cargar desde GitHub.`);
+                        }
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') throw err;
+                        lastError = err;
                     }
 
-                    const entries = await res.json();
-                    if (!Array.isArray(entries)) return [];
+                    const proxyUrl = getProxyUrl();
+                    if (!Array.isArray(entries) && proxyUrl) {
+                        try {
+                            const proxyRes = await fetch(proxyUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                signal: controller.signal,
+                                cache: 'no-cache',
+                                body: JSON.stringify({
+                                    action: 'list',
+                                    owner: cfg.owner,
+                                    repo: cfg.repo,
+                                    path: cfg.folder || '',
+                                    branch: cfg.branch
+                                })
+                            });
+                            if (proxyRes.status === 404) {
+                                entries = [];
+                            } else if (proxyRes.ok) {
+                                const proxyData = await proxyRes.json().catch(() => null);
+                                if (Array.isArray(proxyData)) {
+                                    entries = proxyData;
+                                } else if (Array.isArray(proxyData && proxyData.items)) {
+                                    entries = proxyData.items;
+                                } else if (Array.isArray(proxyData && proxyData.entries)) {
+                                    entries = proxyData.entries;
+                                }
+                            }
+                        } catch (proxyErr) {
+                            if (proxyErr && proxyErr.name === 'AbortError') throw proxyErr;
+                        }
+                    }
+
+                    if (!Array.isArray(entries)) {
+                        throw lastError || new Error('No se pudo obtener la lista de fotos.');
+                    }
 
                     const imgExt = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
                     const cacheStamp = Date.now();
                     return entries
-                        .filter((item) => item && item.type === 'file' && imgExt.test(item.name || '') && item.download_url)
+                        .filter((item) => item && item.type === 'file' && imgExt.test(item.name || '') && (item.download_url || item.path))
                         .map((item) => {
-                            const sep = item.download_url.includes('?') ? '&' : '?';
+                            const fallbackRawUrl = item.path
+                                ? `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch)}/${encodePath(item.path)}`
+                                : '';
+                            const baseUrl = item.download_url || fallbackRawUrl;
+                            const sep = baseUrl.includes('?') ? '&' : '?';
                             return {
-                                id: item.sha,
+                                id: item.sha || item.path || item.name,
                                 name: item.name,
-                                path: item.path,
-                                sha: item.sha,
-                                url: `${item.download_url}${sep}t=${cacheStamp}`,
+                                path: item.path || (cfg.folder ? `${cfg.folder}/${item.name}` : item.name),
+                                sha: item.sha || '',
+                                url: `${baseUrl}${sep}t=${cacheStamp}`,
+                                rawUrl: fallbackRawUrl ? `${fallbackRawUrl}${fallbackRawUrl.includes('?') ? '&' : '?'}t=${cacheStamp}` : `${baseUrl}${sep}t=${cacheStamp}`,
                                 isDemo: false
                             };
                         });
@@ -2217,7 +2261,7 @@
                 const cfg = getGhConfig();
 
                 if (!cfg) {
-                    state.photos = getDemoCollection();
+                    state.photos = [];
                     if (state.unlocked) {
                         renderGrid();
                         syncSelectUi();
@@ -2507,10 +2551,9 @@
 
                 if (!cfg || (!cfg.token && !uploadProxyUrl)) {
                     if (status) {
-                        status.textContent = 'Escribe tu token de GitHub arriba o configura un proxy para subir.';
+                        status.textContent = 'Configura tu Worker de Cloudflare para subir fotos.';
                         status.classList.remove('hidden');
                     }
-                    $('uploadTokenInput')?.focus();
                     return;
                 }
 
@@ -2587,7 +2630,7 @@
                     const deletedRepoIds = new Set();
                     const deleteProxyUrl = getProxyUrl();
                     if (repoOnly.length > 0) {
-                        if (!cfg.token && !deleteProxyUrl) throw new Error('Configura tu token de GitHub o un proxy para eliminar fotos del repositorio.');
+                        if (!cfg.token && !deleteProxyUrl) throw new Error('Configura tu Worker de Cloudflare para eliminar fotos.');
                         if (status) status.textContent = 'Eliminando de GitHub...';
 
                         for (let i = 0; i < repoOnly.length; i++) {
@@ -2648,7 +2691,10 @@
                     state.batchDeleteIndices = [];
                     exitSelectMode();
                     renderGrid();
-                    requestAnimationFrame(() => syncGalleryScrubber(false));
+                    requestAnimationFrame(() => {
+                        measureScrollLayout();
+                        syncGalleryScrubber(false);
+                    });
 
                     if (wasSingleViewer) {
                         if (state.photos.length === 0) {
@@ -2677,7 +2723,7 @@
             }
 
             /* =================================================================
-               CUADRÍCULA, BARRA DESLIZABLE Y VISOR CON ZOOM EN PUNTO / PELLIZCO
+               CUADRÍCULA, DESPLAZAMIENTO A MÁXIMOS FPS Y VISOR
                ================================================================= */
             function renderGrid() {
                 const grid = $('galleryGrid');
@@ -2688,6 +2734,7 @@
 
                 if (!Array.isArray(state.photos) || state.photos.length === 0) {
                     emptyBox?.classList.remove('hidden');
+                    measureScrollLayout();
                     syncGalleryScrubber(false);
                     return;
                 }
@@ -2705,16 +2752,21 @@
                     const img = document.createElement('img');
                     img.alt = cleanFileLabel(photo.name || `Foto ${idx + 1}`);
                     img.decoding = 'async';
-                    img.loading = idx < 12 ? 'eager' : 'lazy';
+                    img.loading = idx < 18 ? 'eager' : 'lazy';
+                    if (idx < 6) img.fetchPriority = 'high';
                     img.src = photo.url;
 
                     img.addEventListener('load', () => {
                         tile.classList.remove('is-loading');
                         tile.classList.add('is-loaded');
-                        syncGalleryScrubber(false);
                     }, { once: true });
 
                     img.addEventListener('error', () => {
+                        if (!img.dataset.retried && photo.rawUrl && img.src !== photo.rawUrl) {
+                            img.dataset.retried = '1';
+                            img.src = photo.rawUrl;
+                            return;
+                        }
                         tile.classList.remove('is-loading');
                         tile.classList.add('is-loaded');
                     }, { once: true });
@@ -2734,14 +2786,23 @@
 
                 grid.appendChild(frag);
                 syncSelectUi();
-                syncGalleryScrubber(false);
+                requestAnimationFrame(() => {
+                    measureScrollLayout();
+                    syncGalleryScrubber(false);
+                });
             }
 
-            function getScrollMetrics() {
+            function measureScrollLayout() {
                 const docEl = document.documentElement;
-                const scrollTop = window.scrollY || docEl.scrollTop || 0;
-                const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
-                return { scrollTop, maxScroll };
+                const scrubber = $('galleryScrubber');
+                const thumb = $('galleryScrubberThumb');
+                state.cachedMaxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+                if (scrubber) {
+                    state.cachedTrackHeight = Math.max(60, scrubber.clientHeight || 240);
+                }
+                if (thumb) {
+                    state.cachedThumbHeight = thumb.offsetHeight || 52;
+                }
             }
 
             function syncGalleryScrubber(showBubble = false) {
@@ -2750,7 +2811,8 @@
                 const bubble = $('galleryScrubberBubble');
                 if (!scrubber || !thumb) return;
 
-                const { scrollTop, maxScroll } = getScrollMetrics();
+                const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+                const maxScroll = state.cachedMaxScroll;
                 const hasOverflow = state.unlocked && maxScroll > 16;
 
                 scrubber.classList.toggle('hidden', !hasOverflow);
@@ -2760,13 +2822,10 @@
                 }
 
                 const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, scrollTop / maxScroll)) : 0;
-                const trackHeight = Math.max(60, scrubber.clientHeight || 240);
-                const thumbHeight = thumb.offsetHeight || 52;
-                const travel = Math.max(0, trackHeight - thumbHeight);
+                const travel = Math.max(0, state.cachedTrackHeight - state.cachedThumbHeight);
                 const topPx = ratio * travel;
 
-                thumb.style.top = `${topPx}px`;
-                thumb.style.transform = 'translate(-50%, 0%)';
+                thumb.style.transform = `translate3d(-50%, ${topPx}px, 0)`;
                 scrubber.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
 
                 if (bubble) {
@@ -2781,23 +2840,29 @@
                 }
             }
 
+            function scheduleScrollSync() {
+                if (state.scrollRafId) return;
+                state.scrollRafId = requestAnimationFrame(() => {
+                    state.scrollRafId = 0;
+                    syncGalleryScrubber(state.isScrubbing);
+                });
+            }
+
             function scrubToClientY(clientY) {
                 const scrubber = $('galleryScrubber');
                 if (!scrubber) return;
                 const rect = scrubber.getBoundingClientRect();
-                const thumb = $('galleryScrubberThumb');
-                const thumbHeight = thumb ? (thumb.offsetHeight || 52) : 52;
+                const thumbHeight = state.cachedThumbHeight || 52;
                 const usable = Math.max(1, rect.height - thumbHeight);
                 const relY = Math.max(0, Math.min(usable, clientY - rect.top - thumbHeight / 2));
                 const ratio = relY / usable;
-                const { maxScroll } = getScrollMetrics();
 
                 window.scrollTo({
-                    top: ratio * maxScroll,
+                    top: ratio * state.cachedMaxScroll,
                     behavior: 'auto'
                 });
                 resetInactivityTimer();
-                syncGalleryScrubber(true);
+                scheduleScrollSync();
             }
 
             function openViewer(index) {
@@ -3185,10 +3250,11 @@
 
                 bindViewerGestures();
 
-                // Barra deslizable lateral de la galería
+                // Barra deslizable lateral de la galería (sincronizada con requestAnimationFrame)
                 const scrubber = $('galleryScrubber');
                 scrubber?.addEventListener('pointerdown', (e) => {
                     e.preventDefault();
+                    measureScrollLayout();
                     state.isScrubbing = true;
                     scrubber.classList.add('is-scrubbing');
                     try {
@@ -3208,14 +3274,16 @@
                     if (!state.isScrubbing) return;
                     state.isScrubbing = false;
                     scrubber?.classList.remove('is-scrubbing');
-                    syncGalleryScrubber(false);
+                    scheduleScrollSync();
                 };
 
                 scrubber?.addEventListener('pointerup', endScrub);
                 scrubber?.addEventListener('pointercancel', endScrub);
 
                 scrubber?.addEventListener('keydown', (e) => {
-                    const { scrollTop, maxScroll } = getScrollMetrics();
+                    measureScrollLayout();
+                    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+                    const maxScroll = state.cachedMaxScroll;
                     if (maxScroll <= 0) return;
                     const step = Math.max(80, window.innerHeight * 0.25);
                     if (e.key === 'ArrowDown' || e.key === 'PageDown') {
@@ -3232,19 +3300,20 @@
                 window.addEventListener('scroll', () => {
                     if (state.unlocked) {
                         resetInactivityTimer();
-                        syncGalleryScrubber(state.isScrubbing);
+                        scheduleScrollSync();
                     }
                 }, { passive: true });
 
                 window.addEventListener('resize', () => {
                     if (state.unlocked) {
-                        syncGalleryScrubber(false);
+                        measureScrollLayout();
+                        scheduleScrollSync();
                     }
                     if (!$('viewerModal')?.classList.contains('hidden') && state.zoomScale > 1) {
                         clampPan();
                         applyViewerTransform(false);
                     }
-                });
+                }, { passive: true });
 
                 // Atajos de teclado
                 document.addEventListener('keydown', (e) => {
@@ -3313,6 +3382,7 @@
 
                 window.addEventListener('beforeunload', () => {
                     if (state.fetchController) state.fetchController.abort();
+                    if (state.scrollRafId) cancelAnimationFrame(state.scrollRafId);
                     revokePreviews();
                     if (state.audioCtx && typeof state.audioCtx.close === 'function') {
                         state.audioCtx.close().catch(() => {});
