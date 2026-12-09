@@ -1,0 +1,3356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>galleryprado</title>
+    <link rel="preconnect" href="https://api.github.com" crossorigin>
+    <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+    <style>
+        /* =====================================================================
+           PALETA OSCURA EN NEGRO PROFUNDO (#070707) Y GRISES OSCUROS
+           ===================================================================== */
+        :root {
+            --bg-void: #070707;
+            --bg-black: #0c0c0c;
+            --bg-surface: #121212;
+            --bg-elevated: #191919;
+            --bg-hover: #242424;
+            --bg-active: #2e2e2e;
+            --text-primary: #ffffff;
+            --text-secondary: #a6a6a6;
+            --text-muted: #6c6c6c;
+            --border-subtle: #1e1e1e;
+            --border-mid: #282828;
+            --border-strong: #383838;
+            --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            background-color: var(--bg-void);
+            color-scheme: dark;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background-color: var(--bg-void);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 38%, rgba(0, 0, 0, 0) 70%),
+                linear-gradient(180deg, #121212 0%, #090909 42%, #040404 100%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* Sombra perimetral oscura cercana a los bordes de toda la pantalla */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 120;
+            box-shadow: inset 0 0 38px 6px rgba(0, 0, 0, 0.88);
+        }
+
+        button,
+        input {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            border: 0;
+            background: none;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* =====================================================================
+           ANIMACIONES SUAVES
+           ===================================================================== */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, 14px, 0) scale(0.96);
+            }
+            100% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        @keyframes staggerReveal {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, 16px, 0);
+            }
+            100% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+
+        .is-entry-animating .stagger-title {
+            animation: staggerReveal 1.25s var(--ease-out) 0.2s 1 both;
+        }
+
+        .is-entry-animating .stagger-unlock {
+            animation: staggerReveal 1.35s var(--ease-out) 0.95s 1 both;
+        }
+
+        .is-entry-animating .stagger-welcome {
+            animation: staggerReveal 1.25s var(--ease-out) 1.75s 1 both;
+        }
+
+        .modal-backdrop.is-opening {
+            animation: fadeIn 0.18s var(--ease-out) both;
+        }
+
+        .modal-backdrop.is-opening .modal-card {
+            animation: popIn 0.28s var(--ease-spring) both;
+        }
+
+        #authScreen:not(.hidden) .auth-panel {
+            animation: popIn 0.32s var(--ease-spring) both;
+        }
+
+        #galleryShell:not(.hidden) .dock-pill {
+            animation: popIn 0.34s var(--ease-spring) both;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        /* =====================================================================
+           PANTALLA DE BLOQUEO
+           ===================================================================== */
+        #authScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background:
+                radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 42%, rgba(0, 0, 0, 0) 72%),
+                linear-gradient(180deg, #141414 0%, #080808 55%, #040404 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+        }
+
+        .lock-top-header {
+            position: fixed;
+            top: max(18px, env(safe-area-inset-top));
+            left: 0;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 0 16px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .lock-brand-title {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: clamp(34px, 6.5vw, 48px);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 0.88;
+            color: var(--text-primary);
+            text-shadow: 0 4px 14px rgba(0, 0, 0, 0.95);
+        }
+
+        .lock-logo-line {
+            display: block;
+        }
+
+        .lock-logo-top {
+            letter-spacing: -0.045em;
+        }
+
+        .lock-logo-bottom {
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--text-secondary);
+            margin-top: -2px;
+        }
+
+        .lock-welcome-line {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.95);
+        }
+
+        .auth-panel {
+            width: 100%;
+            max-width: min(360px, 92vw);
+            padding: clamp(10px, 2.5vw, 18px) clamp(6px, 2vw, 12px);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(10px, 2vw, 14px);
+            touch-action: pan-y;
+        }
+
+        .lock-date-label {
+            text-align: center;
+            font-size: clamp(12px, 2.4vw, 14px);
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: capitalize;
+        }
+
+        .unlock-btn {
+            width: 100%;
+            min-height: 46px;
+            padding: 11px 18px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, var(--bg-hover) 0%, var(--bg-elevated) 100%);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.92),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: transform 0.22s var(--ease-out), border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .unlock-btn:hover,
+        .unlock-btn:focus-visible {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .unlock-btn:active {
+            transform: scale(0.97);
+        }
+
+        .auth-panel-box {
+            background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-surface) 100%);
+            border: 1px solid var(--border-strong);
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow:
+                0 10px 22px rgba(0, 0, 0, 0.92),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                inset 0 0 14px rgba(0, 0, 0, 0.72);
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .field-input {
+            width: 100%;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-mid);
+            border-radius: 14px;
+            padding: 11px 42px 11px 14px;
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .field-input.plain {
+            padding: 11px 14px;
+        }
+
+        .field-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .field-input:focus {
+            border-color: var(--text-primary);
+            background-color: var(--bg-elevated);
+        }
+
+        .eye-btn {
+            position: absolute;
+            right: 6px;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .eye-btn:hover,
+        .eye-btn:focus-visible {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .alert-box {
+            margin-top: 8px;
+            padding: 9px 12px;
+            border-radius: 14px;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            font-size: 12px;
+            line-height: 1.4;
+            color: var(--text-primary);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.82);
+        }
+
+        .btn-submit-light {
+            width: 100%;
+            margin-top: 4px;
+            min-height: 44px;
+            padding: 10px 16px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, #ffffff 0%, #e2e2e2 100%);
+            color: var(--bg-void);
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.9),
+                inset 0 1px 0 #ffffff;
+            transition: transform 0.22s var(--ease-out), filter 0.2s ease;
+        }
+
+        .btn-submit-light:hover:not(:disabled) {
+            filter: brightness(0.97);
+            transform: translateY(-1px);
+        }
+
+        .btn-submit-light:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .btn-ghost-sm {
+            align-self: center;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.72);
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .btn-ghost-sm:hover,
+        .btn-ghost-sm:focus-visible {
+            background-color: var(--bg-elevated);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        /* =====================================================================
+           BOTONES EQUILIBRADOS Y CUADRÍCULA DE FOTOS
+           ===================================================================== */
+        .pill-dark {
+            min-height: 36px;
+            padding: 7px 14px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, var(--bg-hover) 0%, var(--bg-elevated) 100%);
+            border: 1px solid var(--border-strong);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            box-shadow:
+                0 5px 12px rgba(0, 0, 0, 0.88),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: transform 0.22s var(--ease-out), color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .pill-dark:hover:not(:disabled) {
+            color: var(--text-primary);
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .pill-dark:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .pill-light {
+            min-height: 36px;
+            padding: 7px 15px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #ffffff 0%, #e2e2e2 100%);
+            color: var(--bg-void);
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow:
+                0 5px 12px rgba(0, 0, 0, 0.9),
+                inset 0 1px 0 #ffffff;
+            transition: transform 0.22s var(--ease-out), filter 0.18s ease;
+        }
+
+        .pill-light:hover:not(:disabled) {
+            filter: brightness(0.97);
+            transform: translateY(-1px);
+        }
+
+        .pill-light:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        #galleryShell {
+            min-height: 100dvh;
+            padding: clamp(10px, 2vw, 18px) clamp(8px, 2vw, 16px) clamp(92px, 14vh, 112px);
+            background:
+                radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 36%, rgba(0, 0, 0, 0) 68%),
+                linear-gradient(180deg, #121212 0%, #080808 48%, #040404 100%);
+        }
+
+        @media (min-width: 640px) {
+            #galleryShell {
+                padding: clamp(14px, 2vw, 20px) clamp(12px, 2.2vw, 24px) clamp(98px, 13vh, 116px);
+            }
+        }
+
+        .gallery-top-header {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto clamp(8px, 1.5vw, 14px);
+            padding: 2px 2px 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gallery-brand-logo {
+            margin: 0;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: clamp(20px, 3.2vw, 26px);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 0.88;
+            color: var(--text-primary);
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.92);
+            user-select: none;
+        }
+
+        .gallery-logo-top {
+            display: block;
+            letter-spacing: -0.045em;
+        }
+
+        .gallery-logo-bottom {
+            display: block;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--text-secondary);
+            margin-top: -1px;
+        }
+
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: clamp(6px, 1.1vw, 12px);
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 640px) {
+            .photo-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: clamp(8px, 1vw, 12px);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .photo-grid {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 1440px) {
+            .photo-grid {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
+        }
+
+        .photo-tile {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            box-shadow:
+                0 5px 12px rgba(0, 0, 0, 0.85),
+                inset 0 0 12px rgba(0, 0, 0, 0.65);
+            cursor: pointer;
+            content-visibility: auto;
+            contain-intrinsic-size: 240px 180px;
+        }
+
+        .photo-tile.is-loading::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.06) 50%, transparent 100%);
+            animation: shimmer 1.2s infinite linear;
+            pointer-events: none;
+        }
+
+        .photo-tile img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            opacity: 0;
+            transition: transform 0.22s var(--ease-out), opacity 0.25s ease;
+        }
+
+        .photo-tile.is-loaded img {
+            opacity: 1;
+        }
+
+        .photo-tile:hover img {
+            transform: scale(1.03);
+        }
+
+        .photo-tile.is-selected {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 2px #ffffff, 0 8px 18px rgba(0, 0, 0, 0.92);
+        }
+
+        .photo-tile.is-selected img {
+            transform: scale(0.95);
+            opacity: 0.78;
+        }
+
+        .photo-check {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            background-color: rgba(6, 6, 6, 0.85);
+            border: 1.5px solid rgba(255, 255, 255, 0.7);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .photo-tile.is-selected .photo-check {
+            background-color: #ffffff;
+            border-color: #ffffff;
+            color: var(--bg-void);
+        }
+
+        .batch-bar {
+            position: fixed;
+            left: 50%;
+            bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+            transform: translateX(-50%);
+            z-index: 42;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 20px;
+            background: rgba(18, 18, 18, 0.96);
+            border: 1px solid var(--border-strong);
+            backdrop-filter: blur(14px);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            max-width: calc(100vw - 20px);
+        }
+
+        .batch-count {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 0 6px;
+            white-space: nowrap;
+        }
+
+        .empty-box {
+            min-height: calc(100vh - 120px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        /* =====================================================================
+           BARRA DESLIZABLE LATERAL PARA RECORRER LA GALERÍA
+           ===================================================================== */
+        .gallery-scrubber {
+            position: fixed;
+            top: clamp(68px, 11vh, 104px);
+            bottom: clamp(86px, 14vh, 114px);
+            right: clamp(3px, 0.8vw, 8px);
+            width: 28px;
+            z-index: 130;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .gallery-scrubber-track {
+            position: relative;
+            width: 6px;
+            height: 100%;
+            border-radius: 999px;
+            background-color: rgba(255, 255, 255, 0.16);
+            box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.85);
+        }
+
+        .gallery-scrubber-thumb {
+            position: absolute;
+            left: 50%;
+            top: 0%;
+            width: 9px;
+            height: 52px;
+            border-radius: 999px;
+            transform: translate(-50%, 0%);
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.45);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.92);
+            transition: transform 0.12s var(--ease-out), width 0.15s ease;
+        }
+
+        .gallery-scrubber.is-scrubbing .gallery-scrubber-thumb,
+        .gallery-scrubber:hover .gallery-scrubber-thumb {
+            width: 12px;
+        }
+
+        .gallery-scrubber-bubble {
+            position: fixed;
+            right: clamp(32px, 4.5vw, 44px);
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 36;
+            padding: 6px 11px;
+            border-radius: 12px;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.94);
+            pointer-events: none;
+        }
+
+        /* =====================================================================
+           DOCK INFERIOR FLOTANTE
+           ===================================================================== */
+        .dock-wrap {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            z-index: 40;
+            display: flex;
+            justify-content: center;
+            padding: 0 12px;
+            pointer-events: none;
+        }
+
+        .dock-pill {
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: clamp(5px, 1.2vw, 10px);
+            padding: clamp(6px, 1.2vw, 9px);
+            border-radius: 24px;
+            max-width: calc(100vw - 20px);
+            background: rgba(17, 17, 17, 0.96);
+            border: 1px solid var(--border-mid);
+            backdrop-filter: blur(16px);
+            box-shadow:
+                0 10px 24px rgba(0, 0, 0, 0.94),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .dock-btn {
+            flex: 0 0 auto;
+            width: clamp(42px, 11vw, 52px);
+            min-width: clamp(42px, 11vw, 52px);
+            height: clamp(42px, 11vw, 52px);
+            padding: 0;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            background: linear-gradient(180deg, var(--bg-hover) 0%, var(--bg-elevated) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text-primary);
+            box-shadow:
+                0 5px 12px rgba(0, 0, 0, 0.88),
+                inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            overflow: hidden;
+            transition: padding 0.36s var(--ease-out), gap 0.36s var(--ease-out), transform 0.22s var(--ease-out), border-color 0.2s ease;
+        }
+
+        .dock-btn svg {
+            width: 21px;
+            height: 21px;
+            stroke-width: 2.6;
+            flex-shrink: 0;
+        }
+
+        .dock-btn:hover,
+        .dock-btn:focus-visible,
+        .dock-btn.is-selected {
+            outline: none;
+            width: auto;
+            padding: 0 14px;
+            gap: 8px;
+            border-color: rgba(255, 255, 255, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .dock-btn:active {
+            transform: scale(0.95);
+        }
+
+        .dock-btn.is-accent {
+            background: linear-gradient(180deg, #ffffff 0%, #e2e2e2 100%);
+            border-color: #ffffff;
+            color: var(--bg-void);
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.9),
+                inset 0 1px 0 #ffffff;
+        }
+
+        .dock-label {
+            display: inline-block;
+            max-width: 0;
+            opacity: 0;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            transition: max-width 0.36s var(--ease-out), opacity 0.28s ease;
+        }
+
+        .dock-btn:hover .dock-label,
+        .dock-btn:focus-visible .dock-label,
+        .dock-btn.is-selected .dock-label {
+            max-width: 105px;
+            opacity: 1;
+        }
+
+        /* =====================================================================
+           MODALES Y VISOR DE FOTOS
+           ===================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background-color: rgba(6, 6, 6, 0.88);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.is-top {
+            z-index: 75;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: min(420px, 94vw);
+            background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-surface) 100%);
+            border: 1px solid var(--border-strong);
+            border-radius: 20px;
+            padding: clamp(16px, 3vw, 22px);
+            max-height: 90dvh;
+            overflow-y: auto;
+            box-shadow:
+                0 18px 40px rgba(0, 0, 0, 0.96),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 14px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .modal-sub {
+            margin: 3px 0 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background-color: var(--bg-hover);
+            border: 1px solid var(--border-strong);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.82);
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+            background-color: var(--bg-active);
+        }
+
+        .drop-zone {
+            background-color: var(--bg-void);
+            border: 1.5px dashed var(--border-strong);
+            border-radius: 16px;
+            padding: 22px 16px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.7);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .drop-zone.is-dragover,
+        .drop-zone:hover {
+            border-color: var(--text-primary);
+            background-color: var(--bg-surface);
+        }
+
+        .drop-title {
+            margin: 8px 0 4px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .drop-hint {
+            margin: 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .files-list {
+            margin-top: 10px;
+            background-color: var(--bg-void);
+            border: 1px solid var(--border-mid);
+            border-radius: 14px;
+            padding: 8px 10px;
+            max-height: 184px;
+            overflow-y: auto;
+            font-size: 12px;
+        }
+
+        .file-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .file-row:last-child {
+            border-bottom: 0;
+        }
+
+        .file-thumb {
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            object-fit: cover;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-mid);
+            flex-shrink: 0;
+        }
+
+        .file-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-size {
+            color: var(--text-muted);
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .file-remove {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-mid);
+            color: var(--text-secondary);
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .field-group {
+            margin-bottom: 12px;
+        }
+
+        .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        #viewerModal {
+            position: fixed;
+            inset: 0;
+            z-index: 65;
+            background-color: var(--bg-void);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: max(10px, env(safe-area-inset-top)) clamp(10px, 2.2vw, 22px) max(12px, env(safe-area-inset-bottom));
+        }
+
+        @media (min-width: 640px) {
+            #viewerModal {
+                padding: 18px 22px;
+            }
+        }
+
+        .viewer-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .viewer-counter {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 8px 13px;
+            border-radius: 14px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.88);
+        }
+
+        .viewer-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .viewer-stage {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 0;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .viewer-stage img {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 12px;
+            background-color: var(--bg-surface);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.95);
+            transform-origin: center center;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        .viewer-meta {
+            min-height: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .viewer-name {
+            max-width: 92vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-secondary);
+        }
+
+        #toastBox {
+            position: fixed;
+            left: 50%;
+            bottom: 84px;
+            transform: translateX(-50%);
+            z-index: 85;
+            background-color: var(--bg-hover);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            padding: 9px 16px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 500;
+            max-width: calc(100vw - 28px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =====================================================================
+         PANTALLA DE BLOQUEO
+         ===================================================================== -->
+    <section id="authScreen" aria-label="Acceso privado a galleryprado">
+        <header class="lock-top-header">
+            <h1 class="lock-brand-title stagger-title" aria-label="prado gallery">
+                <span class="lock-logo-line lock-logo-top">prado</span>
+                <span class="lock-logo-line lock-logo-bottom">gallery</span>
+            </h1>
+            <p class="lock-welcome-line stagger-welcome"><strong>Bienvenido</strong></p>
+        </header>
+
+        <div class="auth-panel stagger-unlock">
+            <div id="lockDateText" class="lock-date-label"></div>
+
+            <div class="auth-panel-box">
+                <button type="button" id="revealUnlockBtn" class="unlock-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>Desbloquear</span>
+                </button>
+
+                <form id="authForm" class="auth-form hidden" novalidate>
+                    <label for="authPasswordInput" class="field-label">Contraseña</label>
+                    <div class="input-wrap">
+                        <input
+                            id="authPasswordInput"
+                            type="password"
+                            class="field-input"
+                            placeholder="Contraseña"
+                            autocomplete="off"
+                        >
+                        <button type="button" id="toggleEyeBtn" class="eye-btn" aria-label="Mostrar u ocultar contraseña">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div id="authErrorBox" class="alert-box hidden" role="alert"></div>
+
+                    <button type="submit" id="authSubmitBtn" class="btn-submit-light">Entrar</button>
+
+                    <button type="button" id="collapseUnlockBtn" class="btn-ghost-sm">Ocultar contraseña</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         GALERÍA PRINCIPAL + DOCK INFERIOR
+         ===================================================================== -->
+    <div id="galleryShell" class="hidden">
+        <header class="gallery-top-header">
+            <h1 class="gallery-brand-logo" aria-label="prado gallery">
+                <span class="gallery-logo-top">prado</span>
+                <span class="gallery-logo-bottom">gallery</span>
+            </h1>
+        </header>
+
+        <main id="galleryMain" aria-label="Galería de fotos">
+            <div id="galleryGrid" class="photo-grid"></div>
+            <div id="emptyStateBox" class="empty-box hidden">
+                <span>Sin fotos en galleryprado</span>
+                <button type="button" id="emptyAddBtn" class="pill-light">Agregar</button>
+            </div>
+        </main>
+
+        <div id="galleryScrubber" class="gallery-scrubber hidden" role="slider" aria-label="Desplazarse por la galería" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div class="gallery-scrubber-track">
+                <div id="galleryScrubberThumb" class="gallery-scrubber-thumb"></div>
+            </div>
+        </div>
+        <div id="galleryScrubberBubble" class="gallery-scrubber-bubble hidden" aria-hidden="true">0 / 0</div>
+
+        <nav class="dock-wrap" aria-label="Controles de la galería">
+            <div class="dock-pill">
+                <button type="button" id="dockAddBtn" class="dock-btn is-accent" aria-label="Agregar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span class="dock-label">Agregar</span>
+                </button>
+
+                <button type="button" id="dockRefreshBtn" class="dock-btn" aria-label="Actualizar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span class="dock-label">Actualizar</span>
+                </button>
+
+                <button type="button" id="dockSelectBtn" class="dock-btn" aria-label="Seleccionar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    <span class="dock-label">Seleccionar</span>
+                </button>
+
+                <button type="button" id="dockKeyBtn" class="dock-btn" aria-label="Clave y token">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                    </svg>
+                    <span class="dock-label">Clave</span>
+                </button>
+
+                <button type="button" id="dockLockBtn" class="dock-btn" aria-label="Bloquear">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span class="dock-label">Bloquear</span>
+                </button>
+            </div>
+        </nav>
+
+        <div id="batchBar" class="batch-bar hidden" role="region" aria-label="Acciones de selección">
+            <span id="batchCountText" class="batch-count">0 elegidas</span>
+            <button type="button" id="batchDownloadBtn" class="pill-dark">Descargar</button>
+            <button type="button" id="batchDeleteBtn" class="pill-light">Eliminar</button>
+            <button type="button" id="batchDoneBtn" class="pill-dark">Listo</button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: AGREGAR FOTOS
+         ===================================================================== -->
+    <div id="uploadModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+        <div class="modal-card">
+            <div class="modal-head">
+                <div>
+                    <h2 id="uploadModalTitle" class="modal-title">Agregar fotos</h2>
+                    <p id="uploadRepoSub" class="modal-sub">GitHub: nicolasprado201223-dot/SitioWebGallery/photos (main)</p>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="uploadModal" aria-label="Cerrar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="uploadForm" novalidate>
+                <div class="field-group hidden">
+                    <label for="uploadTokenInput" class="field-label">Token de GitHub (necesario para subir o borrar en GitHub)</label>
+                    <input id="uploadTokenInput" type="password" class="field-input plain" placeholder="github_pat_..." autocomplete="off">
+                </div>
+
+                <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Seleccionar o arrastrar imágenes">
+                    <input id="filePickerInput" type="file" accept="image/*" multiple class="hidden">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <p class="drop-title">Toca aquí o arrastra una o varias fotos</p>
+                    <p class="drop-hint">JPG, PNG, WEBP, GIF o SVG</p>
+                </div>
+
+                <div id="pickedSummary" class="alert-box hidden"></div>
+                <div id="pickedList" class="files-list hidden"></div>
+                <div id="uploadStatus" class="alert-box hidden"></div>
+
+                <div class="modal-footer">
+                    <button type="button" class="pill-dark" data-close-modal="uploadModal">Cancelar</button>
+                    <button type="submit" id="uploadSubmitBtn" class="pill-light" disabled>Subir</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: CAMBIAR CLAVE DE SESIÓN Y TOKEN LOCAL
+         ===================================================================== -->
+    <div id="keyModal" class="modal-backdrop is-top hidden" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
+        <div class="modal-card">
+            <div class="modal-head">
+                <div>
+                    <h2 id="keyModalTitle" class="modal-title">Clave y token</h2>
+                    <p class="modal-sub">Sin token solo puedes ver/abrir fotos públicas; con token puedes subir y borrar</p>
+                </div>
+                <button type="button" class="modal-close" data-close-modal="keyModal" aria-label="Cerrar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="keyForm" novalidate>
+                <div class="field-group">
+                    <label for="currentKeyInput" class="field-label">Contraseña actual</label>
+                    <input id="currentKeyInput" type="password" class="field-input plain" placeholder="Contraseña actual">
+                </div>
+                <div class="field-group">
+                    <label for="nextKeyInput" class="field-label">Nueva contraseña (opcional si solo cambias token)</label>
+                    <input id="nextKeyInput" type="password" class="field-input plain" placeholder="Nueva contraseña">
+                </div>
+                <div class="field-group">
+                    <label for="repeatKeyInput" class="field-label">Confirmar nueva contraseña</label>
+                    <input id="repeatKeyInput" type="password" class="field-input plain" placeholder="Repite la nueva contraseña">
+                </div>
+                <div class="field-group hidden">
+                    <label for="ghTokenSettingInput" class="field-label">Token de GitHub (opcional, solo local)</label>
+                    <input id="ghTokenSettingInput" type="password" class="field-input plain" placeholder="Deja vacío para quitar o conservar" autocomplete="off">
+                </div>
+
+                <div id="keyStatus" class="alert-box hidden"></div>
+
+                <div class="modal-footer">
+                    <button type="button" class="pill-dark" data-close-modal="keyModal">Cancelar</button>
+                    <button type="submit" class="pill-light">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         VISOR DE FOTO A PANTALLA COMPLETA
+         ===================================================================== -->
+    <div id="viewerModal" class="hidden" role="dialog" aria-modal="true" aria-label="Visor de imagen">
+        <div class="viewer-bar">
+            <span id="viewerCounter" class="viewer-counter">1 / 1</span>
+            <div class="viewer-actions">
+                <button type="button" id="viewerZoomOutBtn" class="pill-dark" aria-label="Alejar zoom">-</button>
+                <button type="button" id="viewerZoomResetBtn" class="pill-dark" aria-label="Restablecer zoom">1x</button>
+                <button type="button" id="viewerZoomInBtn" class="pill-dark" aria-label="Acercar zoom">+</button>
+                <button type="button" id="viewerPrevBtn" class="pill-dark">Anterior</button>
+                <button type="button" id="viewerNextBtn" class="pill-dark">Siguiente</button>
+                <button type="button" id="viewerDownloadBtn" class="pill-dark">Descargar</button>
+                <button type="button" id="viewerDeleteBtn" class="pill-dark">Eliminar</button>
+                <button type="button" id="viewerCloseBtn" class="pill-light">Cerrar</button>
+            </div>
+        </div>
+
+        <div id="viewerStage" class="viewer-stage">
+            <img id="viewerImage" src="" alt="">
+        </div>
+
+        <div class="viewer-meta">
+            <span id="viewerFileName" class="viewer-name"></span>
+            <span id="viewerStatus"></span>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL DE CONFIRMACIÓN PARA ELIMINAR
+         ===================================================================== -->
+    <div id="deleteModal" class="modal-backdrop is-top hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal-card" style="max-width:360px;">
+            <div class="modal-head">
+                <div>
+                    <h2 id="deleteModalTitle" class="modal-title">Advertencia</h2>
+                    <p id="deleteModalDesc" class="modal-sub" style="margin-top:6px;line-height:1.45;">
+                        Esta foto desaparecerá del todo y no se podrá recuperar.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="cancelDeleteBtn" class="pill-dark">Cancelar</button>
+                <button type="button" id="confirmDeleteBtn" class="pill-light">Eliminar del todo</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastBox" class="hidden" role="status"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /* =================================================================
+               CONFIGURACIÓN DE GITHUB API Y CONTRASEÑA INICIAL
+               (Sin token fijo en el código para que GitHub no bloquee la subida)
+               ================================================================= */
+            const GITHUB_CONFIG = {
+                owner: 'nicolasprado201223-dot',
+                repo: 'SitioWebGallery',
+                folder: 'photos',
+                branch: 'main',
+                proxyUrl: 'https://empty-boat-c451.nicolasprado201223.workers.dev'
+            };
+
+            const TOKEN_STORAGE_KEY = 'galleryprado_gh_token_v1';
+            const DEFAULT_PASSWORD = '1234';
+            const INACTIVITY_MS = 5 * 60 * 1000;
+            const HIDDEN_LOCK_MS = 45 * 1000;
+
+            const state = {
+                unlocked: false,
+                sessionPassword: DEFAULT_PASSWORD,
+                sessionToken: '',
+                photos: [],
+                demoItems: [],
+                viewerIndex: -1,
+                deleteIndex: -1,
+                batchDeleteIndices: [],
+                selectMode: false,
+                selectedIndices: [],
+                pendingFiles: [],
+                previewUrls: [],
+                toastTimer: null,
+                fetchController: null,
+                dateTimer: null,
+                unlockExpanded: false,
+                lockSwipeStartY: 0,
+                zoomScale: 1,
+                panX: 0,
+                panY: 0,
+                lastTapTime: 0,
+                pinchStartDist: 0,
+                pinchStartScale: 1,
+                pinchLastMidX: null,
+                pinchLastMidY: null,
+                dragStartX: 0,
+                dragStartY: 0,
+                dragOriginX: 0,
+                dragOriginY: 0,
+                isDragging: false,
+                isScrubbing: false,
+                inactivityTimer: null,
+                hiddenLockTimer: null,
+                audioCtx: null,
+                initialized: false
+            };
+
+            const $ = (id) => document.getElementById(id);
+
+            function loadSavedToken() {
+                try {
+                    const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
+                    return typeof saved === 'string' ? saved.trim() : '';
+                } catch (_) {
+                    return '';
+                }
+            }
+
+            function saveTokenLocally(tokenVal) {
+                const clean = String(tokenVal || '').trim();
+                state.sessionToken = clean;
+                try {
+                    if (clean) {
+                        localStorage.setItem(TOKEN_STORAGE_KEY, clean);
+                    } else {
+                        localStorage.removeItem(TOKEN_STORAGE_KEY);
+                    }
+                } catch (_) {
+                    // Continuar aunque localStorage no esté disponible
+                }
+                const uploadInput = $('uploadTokenInput');
+                if (uploadInput && uploadInput.value !== clean) {
+                    uploadInput.value = clean;
+                }
+            }
+
+            function getActiveToken() {
+                const inputVal = ($('uploadTokenInput')?.value || '').trim();
+                if (inputVal) {
+                    if (inputVal !== state.sessionToken) saveTokenLocally(inputVal);
+                    return inputVal;
+                }
+                return state.sessionToken || loadSavedToken();
+            }
+
+            function getProxyUrl() {
+                return String(GITHUB_CONFIG.proxyUrl || '').trim().replace(/\/+$/, '');
+            }
+
+            function ensureWriteToken(actionLabel) {
+                if (getProxyUrl()) return true;
+                const token = getActiveToken();
+                if (!token) {
+                    showToast(`Necesitas un token de GitHub o un proxy para ${actionLabel}`);
+                    openKeyDialog();
+                    return false;
+                }
+                return true;
+            }
+
+            /* =================================================================
+               SONIDO SUAVE DE INICIO (WEB AUDIO API SIN ARCHIVOS EXTERNOS)
+               ================================================================= */
+            function playStartupSound() {
+                try {
+                    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                        return;
+                    }
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextClass) return;
+
+                    if (!state.audioCtx) {
+                        state.audioCtx = new AudioContextClass();
+                    }
+                    if (state.audioCtx.state === 'suspended') {
+                        state.audioCtx.resume().catch(() => {});
+                    }
+
+                    const ctx = state.audioCtx;
+                    const now = ctx.currentTime;
+
+                    const notes = [
+                        { freq: 392.00, delay: 0.00, duration: 0.24, gain: 0.045 },
+                        { freq: 587.33, delay: 0.06, duration: 0.30, gain: 0.035 }
+                    ];
+
+                    notes.forEach(({ freq, delay, duration, gain }) => {
+                        const osc = ctx.createOscillator();
+                        const amp = ctx.createGain();
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + delay);
+
+                        amp.gain.setValueAtTime(0.0001, now + delay);
+                        amp.gain.exponentialRampToValueAtTime(gain, now + delay + 0.025);
+                        amp.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+
+                        osc.connect(amp);
+                        amp.connect(ctx.destination);
+
+                        osc.start(now + delay);
+                        osc.stop(now + delay + duration + 0.02);
+                    });
+                } catch (_) {
+                    // Sin fallo si el audio está restringido
+                }
+            }
+
+            /* =================================================================
+               UTILIDADES DE UI Y MODALES
+               ================================================================= */
+            function showToast(msg) {
+                try {
+                    const box = $('toastBox');
+                    if (!box) return;
+                    box.textContent = String(msg || '');
+                    box.classList.remove('hidden');
+                    if (state.toastTimer) clearTimeout(state.toastTimer);
+                    state.toastTimer = setTimeout(() => {
+                        box.classList.add('hidden');
+                    }, 2900);
+                } catch (_) {
+                    // Sin fallo si el toast no está disponible
+                }
+            }
+
+            function openModal(id) {
+                const el = $(id);
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.classList.remove('is-opening');
+                void el.offsetWidth;
+                el.classList.add('is-opening');
+            }
+
+            function revokePreviews() {
+                state.previewUrls.forEach((url) => {
+                    try {
+                        URL.revokeObjectURL(url);
+                    } catch (_) {
+                        // Ignorar URL ya liberada
+                    }
+                });
+                state.previewUrls = [];
+            }
+
+            function closeModal(id) {
+                const el = $(id);
+                if (!el) return;
+                if (id === 'uploadModal') revokePreviews();
+                el.classList.remove('is-opening');
+                el.classList.add('hidden');
+                if (id === 'uploadModal' || id === 'keyModal') {
+                    if (state.selectMode) {
+                        selectDockBtn($('dockSelectBtn'));
+                    } else {
+                        clearDockSelection();
+                    }
+                }
+            }
+
+            function clearDockSelection() {
+                document.querySelectorAll('.dock-pill .dock-btn.is-selected').forEach((btn) => {
+                    if (btn.id === 'dockSelectBtn' && state.selectMode) return;
+                    btn.classList.remove('is-selected');
+                    btn.removeAttribute('aria-pressed');
+                });
+            }
+
+            function selectDockBtn(targetBtn) {
+                document.querySelectorAll('.dock-pill .dock-btn').forEach((btn) => {
+                    const keepSelect = btn.id === 'dockSelectBtn' && state.selectMode;
+                    const active = btn === targetBtn || keepSelect;
+                    btn.classList.toggle('is-selected', active);
+                    if (active) {
+                        btn.setAttribute('aria-pressed', 'true');
+                    } else {
+                        btn.removeAttribute('aria-pressed');
+                    }
+                });
+            }
+
+            function hasPendingUploadChanges() {
+                const modal = $('uploadModal');
+                return Boolean(modal && !modal.classList.contains('hidden') && state.pendingFiles.length > 0);
+            }
+
+            function dismissUploadModal(force = false) {
+                if (!force && hasPendingUploadChanges()) {
+                    const status = $('uploadStatus');
+                    if (status) {
+                        status.textContent = 'Tienes fotos elegidas sin subir. Toca Cancelar o Subir.';
+                        status.classList.remove('hidden');
+                    }
+                    showToast('Aún tienes fotos sin subir en la cola');
+                    return false;
+                }
+                closeModal('uploadModal');
+                return true;
+            }
+
+            function resetViewerTransform() {
+                state.zoomScale = 1;
+                state.panX = 0;
+                state.panY = 0;
+                const img = $('viewerImage');
+                if (img) {
+                    img.style.transition = 'none';
+                    img.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+                }
+                const resetBtn = $('viewerZoomResetBtn');
+                if (resetBtn) resetBtn.textContent = '1x';
+            }
+
+            function clampPan() {
+                if (state.zoomScale <= 1) {
+                    state.panX = 0;
+                    state.panY = 0;
+                    return;
+                }
+                const stage = $('viewerStage');
+                const img = $('viewerImage');
+                const stageW = stage ? stage.clientWidth : window.innerWidth;
+                const stageH = stage ? stage.clientHeight : window.innerHeight;
+                const baseW = img ? (img.clientWidth || stageW) : stageW;
+                const baseH = img ? (img.clientHeight || stageH) : stageH;
+
+                const maxX = Math.max(40, ((baseW * state.zoomScale) - stageW) / 2 + 32);
+                const maxY = Math.max(40, ((baseH * state.zoomScale) - stageH) / 2 + 32);
+
+                state.panX = Math.max(-maxX, Math.min(maxX, state.panX));
+                state.panY = Math.max(-maxY, Math.min(maxY, state.panY));
+            }
+
+            function applyViewerTransform(smooth = true) {
+                const img = $('viewerImage');
+                if (!img) return;
+                img.style.transition = smooth ? 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+                img.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.zoomScale})`;
+                const resetBtn = $('viewerZoomResetBtn');
+                if (resetBtn) {
+                    resetBtn.textContent = Math.round(state.zoomScale * 100) === 100
+                        ? '1x'
+                        : `${state.zoomScale.toFixed(1).replace(/\.0$/, '')}x`;
+                }
+            }
+
+            function setViewerZoomAtPoint(nextScale, clientX, clientY, smooth = true) {
+                const clampedScale = Math.max(1, Math.min(4, Number(nextScale.toFixed(2))));
+                if (clampedScale <= 1) {
+                    state.zoomScale = 1;
+                    state.panX = 0;
+                    state.panY = 0;
+                    applyViewerTransform(smooth);
+                    return;
+                }
+
+                const img = $('viewerImage');
+                const prevScale = state.zoomScale;
+                if (img && typeof clientX === 'number' && typeof clientY === 'number') {
+                    const rect = img.getBoundingClientRect();
+                    const centerX = rect.left + rect.width / 2;
+                    const centerY = rect.top + rect.height / 2;
+                    const dx = clientX - centerX;
+                    const dy = clientY - centerY;
+                    const scaleRatio = clampedScale / prevScale;
+
+                    state.panX = state.panX + dx * (1 - scaleRatio);
+                    state.panY = state.panY + dy * (1 - scaleRatio);
+                }
+
+                state.zoomScale = clampedScale;
+                clampPan();
+                applyViewerTransform(smooth);
+            }
+
+            function setViewerZoom(nextScale, smooth = true) {
+                const img = $('viewerImage');
+                if (img) {
+                    const rect = img.getBoundingClientRect();
+                    setViewerZoomAtPoint(nextScale, rect.left + rect.width / 2, rect.top + rect.height / 2, smooth);
+                    return;
+                }
+                setViewerZoomAtPoint(nextScale, undefined, undefined, smooth);
+            }
+
+            function closeViewer() {
+                resetViewerTransform();
+                const modal = $('viewerModal');
+                const img = $('viewerImage');
+                if (modal) {
+                    modal.classList.remove('is-opening');
+                    modal.classList.add('hidden');
+                }
+                if (img) img.src = '';
+                state.viewerIndex = -1;
+            }
+
+            function closeAllDialogs(forceUpload = false) {
+                if (forceUpload) {
+                    closeModal('uploadModal');
+                } else {
+                    dismissUploadModal(false);
+                }
+                ['keyModal', 'deleteModal'].forEach(closeModal);
+                closeViewer();
+                exitSelectMode();
+                clearDockSelection();
+                state.deleteIndex = -1;
+                state.batchDeleteIndices = [];
+            }
+
+            /* =================================================================
+               SELECCIÓN MÚLTIPLE
+               ================================================================= */
+            function syncSelectUi() {
+                const selectBtn = $('dockSelectBtn');
+                const bar = $('batchBar');
+                const countEl = $('batchCountText');
+
+                if (selectBtn) {
+                    selectBtn.classList.toggle('is-selected', state.selectMode);
+                    if (state.selectMode) {
+                        selectBtn.setAttribute('aria-pressed', 'true');
+                    } else {
+                        selectBtn.removeAttribute('aria-pressed');
+                        if (document.activeElement === selectBtn) selectBtn.blur();
+                    }
+                }
+
+                if (bar) {
+                    bar.classList.toggle('hidden', !state.selectMode);
+                }
+
+                if (countEl) {
+                    const n = state.selectedIndices.length;
+                    countEl.textContent = n === 1 ? '1 elegida' : `${n} elegidas`;
+                }
+
+                const grid = $('galleryGrid');
+                if (!grid) return;
+
+                grid.querySelectorAll('.photo-tile').forEach((tile) => {
+                    const idx = Number(tile.dataset.idx);
+                    const checked = state.selectMode && state.selectedIndices.includes(idx);
+                    tile.classList.toggle('is-selected', checked);
+
+                    let check = tile.querySelector('.photo-check');
+                    if (state.selectMode) {
+                        if (!check) {
+                            check = document.createElement('span');
+                            check.className = 'photo-check';
+                            check.setAttribute('aria-hidden', 'true');
+                            check.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+                            tile.appendChild(check);
+                        }
+                    } else if (check) {
+                        check.remove();
+                    }
+                });
+            }
+
+            function toggleSelectMode() {
+                state.selectMode = !state.selectMode;
+                if (!state.selectMode) state.selectedIndices = [];
+                syncSelectUi();
+                if (state.selectMode) showToast('Toca las fotos que quieras elegir');
+            }
+
+            function exitSelectMode() {
+                state.selectMode = false;
+                state.selectedIndices = [];
+                syncSelectUi();
+            }
+
+            function togglePhotoSelection(idx) {
+                if (idx < 0 || idx >= state.photos.length) return;
+                const pos = state.selectedIndices.indexOf(idx);
+                if (pos >= 0) {
+                    state.selectedIndices.splice(pos, 1);
+                } else {
+                    state.selectedIndices.push(idx);
+                }
+                syncSelectUi();
+            }
+
+            async function downloadPhotoItem(photo, fallbackName) {
+                const fileName = photo.name || fallbackName;
+                if (photo.url.startsWith('data:')) {
+                    const a = document.createElement('a');
+                    a.href = photo.url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    return;
+                }
+                const res = await fetch(photo.url);
+                if (!res.ok) throw new Error('Error al descargar');
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+            }
+
+            async function handleBatchDownload() {
+                if (state.selectedIndices.length === 0) {
+                    showToast('Elige al menos una foto primero');
+                    return;
+                }
+                const list = [...state.selectedIndices]
+                    .filter((idx) => idx >= 0 && idx < state.photos.length)
+                    .sort((a, b) => a - b);
+                if (list.length === 0) {
+                    showToast('No hay fotos válidas seleccionadas');
+                    return;
+                }
+                showToast(`Descargando ${list.length} ${list.length === 1 ? 'foto' : 'fotos'}...`);
+                for (let i = 0; i < list.length; i++) {
+                    const idx = list[i];
+                    const photo = state.photos[idx];
+                    if (!photo) continue;
+                    try {
+                        await downloadPhotoItem(photo, `foto-${idx + 1}.jpg`);
+                    } catch (_) {
+                        // Continuar con el resto
+                    }
+                }
+            }
+
+            function openBatchDeleteModal() {
+                if (state.selectedIndices.length === 0) {
+                    showToast('Elige al menos una foto para eliminar');
+                    return;
+                }
+                const list = [...state.selectedIndices].sort((a, b) => a - b);
+                const selectedPhotos = list.map((i) => state.photos[i]).filter(Boolean);
+                const hasRepoPhotos = selectedPhotos.some((p) => !p.isDemo);
+                if (hasRepoPhotos && !ensureWriteToken('borrar fotos de GitHub')) {
+                    return;
+                }
+                state.batchDeleteIndices = list;
+                state.deleteIndex = -1;
+                const desc = $('deleteModalDesc');
+                if (desc) {
+                    desc.textContent = list.length === 1
+                        ? 'Esta foto desaparecerá del todo y no se podrá recuperar.'
+                        : `Estas ${list.length} fotos desaparecerán del todo y no se podrán recuperar.`;
+                }
+                openModal('deleteModal');
+            }
+
+            /* =================================================================
+               PANTALLA DE BLOQUEO Y CLAVE DE SESIÓN
+               ================================================================= */
+            function updateLockDate() {
+                const el = $('lockDateText');
+                if (!el) return;
+                el.textContent = new Date().toLocaleDateString('es-ES', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long'
+                });
+            }
+
+            function startLockDate() {
+                updateLockDate();
+                if (state.dateTimer) clearInterval(state.dateTimer);
+                state.dateTimer = setInterval(updateLockDate, 60000);
+            }
+
+            function stopLockDate() {
+                if (state.dateTimer) {
+                    clearInterval(state.dateTimer);
+                    state.dateTimer = null;
+                }
+            }
+
+            function clearInactivityTimer() {
+                if (state.inactivityTimer) {
+                    clearTimeout(state.inactivityTimer);
+                    state.inactivityTimer = null;
+                }
+            }
+
+            function clearHiddenLockTimer() {
+                if (state.hiddenLockTimer) {
+                    clearTimeout(state.hiddenLockTimer);
+                    state.hiddenLockTimer = null;
+                }
+            }
+
+            function setUnlockExpanded(expanded, focus = false) {
+                state.unlockExpanded = Boolean(expanded);
+                const btn = $('revealUnlockBtn');
+                const form = $('authForm');
+                const err = $('authErrorBox');
+
+                if (state.unlockExpanded) {
+                    btn?.classList.add('hidden');
+                    form?.classList.remove('hidden');
+                    if (focus) {
+                        setTimeout(() => $('authPasswordInput')?.focus(), 30);
+                    }
+                } else {
+                    if (err) {
+                        err.textContent = '';
+                        err.classList.add('hidden');
+                    }
+                    form?.classList.add('hidden');
+                    btn?.classList.remove('hidden');
+                }
+            }
+
+            function triggerPageEntryAnimation() {
+                const authScreen = $('authScreen');
+                if (!authScreen) return;
+                authScreen.classList.remove('is-entry-animating');
+                void authScreen.offsetWidth;
+                authScreen.classList.add('is-entry-animating');
+                setTimeout(() => {
+                    authScreen.classList.remove('is-entry-animating');
+                }, 3100);
+            }
+
+            function lockScreenView() {
+                clearInactivityTimer();
+                clearHiddenLockTimer();
+                state.unlocked = false;
+                setUnlockExpanded(false, false);
+                const pwdInput = $('authPasswordInput');
+                if (pwdInput) pwdInput.value = '';
+                closeAllDialogs(true);
+                $('galleryShell')?.classList.add('hidden');
+                $('galleryScrubber')?.classList.add('hidden');
+                $('galleryScrubberBubble')?.classList.add('hidden');
+                $('authScreen')?.classList.remove('hidden');
+                startLockDate();
+                triggerPageEntryAnimation();
+            }
+
+            async function unlockScreenView() {
+                state.unlocked = true;
+                stopLockDate();
+                const err = $('authErrorBox');
+                if (err) {
+                    err.textContent = '';
+                    err.classList.add('hidden');
+                }
+                $('authScreen')?.classList.add('hidden');
+                $('galleryShell')?.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'auto' });
+                playStartupSound();
+                resetInactivityTimer();
+                await loadGallery();
+                requestAnimationFrame(() => syncGalleryScrubber(false));
+            }
+
+            function resetInactivityTimer() {
+                clearInactivityTimer();
+                if (!state.unlocked) return;
+                state.inactivityTimer = setTimeout(() => {
+                    if (!state.unlocked) return;
+                    if (hasPendingUploadChanges()) {
+                        resetInactivityTimer();
+                        return;
+                    }
+                    lockScreenView();
+                    showToast('Sesión bloqueada por inactividad');
+                }, INACTIVITY_MS);
+            }
+
+            function handleAuthSubmit(e) {
+                if (e) e.preventDefault();
+                const input = $('authPasswordInput');
+                const err = $('authErrorBox');
+                const btn = $('authSubmitBtn');
+                const val = input ? input.value : '';
+
+                if (!val) {
+                    if (err) {
+                        err.textContent = 'Escribe tu contraseña para entrar.';
+                        err.classList.remove('hidden');
+                    }
+                    input?.focus();
+                    return;
+                }
+
+                if (btn) btn.disabled = true;
+                try {
+                    if (val === state.sessionPassword) {
+                        if (input) input.value = '';
+                        unlockScreenView();
+                    } else if (err) {
+                        err.textContent = 'Contraseña incorrecta.';
+                        err.classList.remove('hidden');
+                        input?.select();
+                        input?.focus();
+                    }
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            }
+
+            function openKeyDialog() {
+                $('keyForm')?.reset();
+                const tokenSetting = $('ghTokenSettingInput');
+                if (tokenSetting) tokenSetting.value = state.sessionToken || '';
+                const status = $('keyStatus');
+                if (status) {
+                    status.textContent = '';
+                    status.classList.add('hidden');
+                }
+                openModal('keyModal');
+                setTimeout(() => $('currentKeyInput')?.focus(), 40);
+            }
+
+            function handleKeySubmit(e) {
+                if (e) e.preventDefault();
+                const cur = $('currentKeyInput')?.value || '';
+                const next = $('nextKeyInput')?.value || '';
+                const rep = $('repeatKeyInput')?.value || '';
+                const nextToken = ($('ghTokenSettingInput')?.value || '').trim();
+                const status = $('keyStatus');
+
+                const showErr = (txt) => {
+                    if (!status) return;
+                    status.textContent = txt;
+                    status.classList.remove('hidden');
+                };
+
+                if (cur !== state.sessionPassword) {
+                    showErr('La contraseña actual no es correcta.');
+                    $('currentKeyInput')?.focus();
+                    return;
+                }
+
+                const wantsPasswordChange = Boolean(next || rep);
+                if (wantsPasswordChange) {
+                    if (!next) {
+                        showErr('Escribe una nueva contraseña.');
+                        $('nextKeyInput')?.focus();
+                        return;
+                    }
+                    if (next !== rep) {
+                        showErr('La confirmación no coincide con la nueva contraseña.');
+                        $('repeatKeyInput')?.focus();
+                        return;
+                    }
+                    state.sessionPassword = next;
+                }
+
+                saveTokenLocally(nextToken);
+                closeModal('keyModal');
+
+                if (wantsPasswordChange && nextToken) {
+                    showToast('Contraseña y token actualizados');
+                } else if (wantsPasswordChange) {
+                    showToast('Contraseña actualizada para esta sesión');
+                } else if (nextToken) {
+                    showToast('Token guardado en este navegador');
+                } else {
+                    showToast('Token eliminado de este navegador');
+                }
+            }
+
+            /* =================================================================
+               CARGA DE FOTOS (GITHUB + RESPALDO DEMO EN MEMORIA)
+               ================================================================= */
+            function getGhConfig() {
+                const owner = String(GITHUB_CONFIG.owner || '').trim();
+                const repo = String(GITHUB_CONFIG.repo || '').trim();
+                if (!owner || !repo) return null;
+                return {
+                    owner,
+                    repo,
+                    folder: String(GITHUB_CONFIG.folder || '').trim().replace(/^\/+|\/+$/g, ''),
+                    branch: String(GITHUB_CONFIG.branch || 'main').trim() || 'main',
+                    token: getActiveToken()
+                };
+            }
+
+            function updateRepoSub() {
+                const sub = $('uploadRepoSub');
+                if (!sub) return;
+                const cfg = getGhConfig();
+                if (!cfg) {
+                    sub.textContent = 'Modo demo en memoria';
+                    return;
+                }
+                const path = cfg.folder ? `/${cfg.folder}` : '';
+                const proxyUrl = getProxyUrl();
+                const modeNote = proxyUrl
+                    ? 'vía proxy (sin token aquí)'
+                    : (cfg.token ? 'con token local' : 'solo lectura sin token');
+                sub.textContent = `GitHub: ${cfg.owner}/${cfg.repo}${path} (${cfg.branch}) · ${modeNote}`;
+            }
+
+            function encodePath(p) {
+                return String(p || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+            }
+
+            function cleanFileLabel(name) {
+                return String(name || 'foto').replace(/^\d{10,}-(?:\d+-)?/, '');
+            }
+
+            function extractPhotoTimestamp(name) {
+                const match = String(name || '').match(/^(\d{10,})-(?:\d+-)?/);
+                return match ? Number(match[1]) : null;
+            }
+
+            function sortNewestFirst(items) {
+                return [...(items || [])].sort((a, b) => {
+                    const tsA = extractPhotoTimestamp(a && a.name);
+                    const tsB = extractPhotoTimestamp(b && b.name);
+                    if (tsA !== null && tsB !== null && tsA !== tsB) {
+                        return tsB - tsA;
+                    }
+                    if (tsA !== null && tsB === null) return -1;
+                    if (tsA === null && tsB !== null) return 1;
+                    return String((b && b.name) || '').localeCompare(String((a && a.name) || ''), undefined, { numeric: true });
+                });
+            }
+
+            function getDemoCollection() {
+                if (state.demoItems.length === 0) {
+                    const presets = [
+                        '<circle cx="400" cy="300" r="135" fill="#181818"/><circle cx="400" cy="300" r="52" fill="#262626"/>',
+                        '<polygon points="90,470 300,200 490,370 710,165 710,470" fill="#242424"/><circle cx="215" cy="155" r="42" fill="#181818"/>',
+                        '<rect x="155" y="135" width="215" height="330" rx="20" fill="#181818"/><rect x="430" y="135" width="215" height="330" rx="20" fill="#242424"/>',
+                        '<circle cx="315" cy="300" r="140" fill="#181818"/><circle cx="485" cy="300" r="140" fill="#242424"/>',
+                        '<rect x="125" y="165" width="550" height="270" rx="135" fill="#181818"/><circle cx="400" cy="300" r="74" fill="#060606"/>',
+                        '<polygon points="400,115 645,485 155,485" fill="#181818"/><circle cx="400" cy="355" r="60" fill="#242424"/>'
+                    ];
+                    const totalSamples = 36;
+                    state.demoItems = Array.from({ length: totalSamples }, (_, i) => {
+                        const shape = presets[i % presets.length];
+                        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600"><rect width="800" height="600" fill="${i % 2 === 0 ? '#060606' : '#111111'}"/>${shape}<text x="56" y="102" fill="#9a9a9a" font-family="sans-serif" font-size="36" font-weight="700">#${String(i + 1).padStart(2, '0')}</text></svg>`;
+                        return {
+                            id: `demo-${i + 1}`,
+                            name: `muestra-${i + 1}.svg`,
+                            isDemo: true,
+                            url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+                        };
+                    });
+                }
+                return state.demoItems;
+            }
+
+            async function fetchGhImages(cfg) {
+                if (state.fetchController) state.fetchController.abort();
+                const controller = new AbortController();
+                state.fetchController = controller;
+                const timer = setTimeout(() => controller.abort(), 9000);
+
+                try {
+                    const encoded = encodePath(cfg.folder);
+                    const seg = encoded ? `/${encoded}` : '';
+                    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents${seg}?ref=${encodeURIComponent(cfg.branch)}`;
+                    const headers = { 'Accept': 'application/vnd.github+json' };
+                    if (cfg.token) headers['Authorization'] = `Bearer ${cfg.token}`;
+
+                    const res = await fetch(url, { headers, signal: controller.signal, cache: 'no-cache' });
+                    if (res.status === 404) return [];
+                    if (!res.ok) {
+                        const body = await res.json().catch(() => ({}));
+                        throw new Error(body.message || `Error ${res.status} al cargar desde GitHub.`);
+                    }
+
+                    const entries = await res.json();
+                    if (!Array.isArray(entries)) return [];
+
+                    const imgExt = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
+                    return entries
+                        .filter((item) => item && item.type === 'file' && imgExt.test(item.name || '') && item.download_url)
+                        .map((item) => ({
+                            id: item.sha,
+                            name: item.name,
+                            path: item.path,
+                            sha: item.sha,
+                            url: item.download_url,
+                            isDemo: false
+                        }));
+                } finally {
+                    clearTimeout(timer);
+                    if (state.fetchController === controller) state.fetchController = null;
+                }
+            }
+
+            async function loadGallery(options = {}) {
+                const { silent = false } = options;
+                updateRepoSub();
+                if (!silent) state.selectedIndices = [];
+                const cfg = getGhConfig();
+
+                if (!cfg) {
+                    state.photos = sortNewestFirst(getDemoCollection());
+                    if (state.unlocked) {
+                        renderGrid();
+                        syncSelectUi();
+                    }
+                    return;
+                }
+
+                try {
+                    const fetched = await fetchGhImages(cfg);
+                    state.photos = sortNewestFirst(fetched);
+                    if (state.unlocked) {
+                        renderGrid();
+                        syncSelectUi();
+                    }
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    state.photos = sortNewestFirst(getDemoCollection());
+                    if (state.unlocked) {
+                        renderGrid();
+                        syncSelectUi();
+                        if (!silent) {
+                            showToast(err.message || 'Mostrando respaldo en memoria.');
+                        }
+                    }
+                }
+            }
+
+            async function refreshGallery() {
+                showToast('Actualizando galería...');
+                await loadGallery();
+                if (state.selectMode) {
+                    selectDockBtn($('dockSelectBtn'));
+                } else {
+                    clearDockSelection();
+                }
+                showToast('Galería actualizada');
+            }
+
+            /* =================================================================
+               SUBIDA DE FOTOS
+               ================================================================= */
+            function resetUpload() {
+                revokePreviews();
+                state.pendingFiles = [];
+                const picker = $('filePickerInput');
+                const tokenInput = $('uploadTokenInput');
+                const summary = $('pickedSummary');
+                const list = $('pickedList');
+                const btn = $('uploadSubmitBtn');
+                const status = $('uploadStatus');
+
+                if (picker) picker.value = '';
+                if (tokenInput) tokenInput.value = state.sessionToken || '';
+                if (summary) {
+                    summary.textContent = '';
+                    summary.classList.add('hidden');
+                }
+                if (list) {
+                    list.innerHTML = '';
+                    list.classList.add('hidden');
+                }
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Subir';
+                }
+                if (status) {
+                    status.textContent = '';
+                    status.classList.add('hidden');
+                }
+                updateRepoSub();
+            }
+
+            function renderPickedFiles() {
+                revokePreviews();
+                const summary = $('pickedSummary');
+                const list = $('pickedList');
+                const btn = $('uploadSubmitBtn');
+                const files = state.pendingFiles;
+
+                if (!list) return;
+                list.innerHTML = '';
+
+                if (files.length === 0) {
+                    summary?.classList.add('hidden');
+                    list.classList.add('hidden');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = 'Subir';
+                    }
+                    return;
+                }
+
+                const totalMb = (files.reduce((acc, f) => acc + (f.size || 0), 0) / (1024 * 1024)).toFixed(2);
+                if (summary) {
+                    summary.textContent = files.length === 1
+                        ? `1 foto lista (${totalMb} MB)`
+                        : `${files.length} fotos listas (${totalMb} MB total)`;
+                    summary.classList.remove('hidden');
+                }
+
+                files.forEach((file, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'file-row';
+                    row.dataset.fileKey = `${file.name}|${file.size}|${file.lastModified || 0}`;
+
+                    const thumbUrl = URL.createObjectURL(file);
+                    state.previewUrls.push(thumbUrl);
+
+                    const img = document.createElement('img');
+                    img.src = thumbUrl;
+                    img.alt = '';
+                    img.className = 'file-thumb';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'file-name';
+                    nameEl.textContent = file.name;
+
+                    const sizeEl = document.createElement('span');
+                    sizeEl.className = 'file-size';
+                    sizeEl.textContent = `${Math.max(1, Math.round(file.size / 1024))} KB`;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'file-remove';
+                    delBtn.setAttribute('aria-label', `Quitar ${file.name}`);
+                    delBtn.textContent = '×';
+                    delBtn.addEventListener('click', () => {
+                        state.pendingFiles.splice(idx, 1);
+                        renderPickedFiles();
+                    });
+
+                    row.appendChild(img);
+                    row.appendChild(nameEl);
+                    row.appendChild(sizeEl);
+                    row.appendChild(delBtn);
+                    list.appendChild(row);
+                });
+
+                list.classList.remove('hidden');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = files.length > 1 ? `Subir (${files.length})` : 'Subir';
+                }
+            }
+
+            function addSelectedFiles(fileList) {
+                const status = $('uploadStatus');
+                if (status) status.classList.add('hidden');
+
+                const incoming = Array.from(fileList || []).filter(
+                    (f) => f && typeof f.type === 'string' && f.type.startsWith('image/')
+                );
+                const seen = new Set(state.pendingFiles.map((f) => `${f.name}|${f.size}|${f.lastModified || 0}`));
+                const fresh = incoming.filter((f) => {
+                    const key = `${f.name}|${f.size}|${f.lastModified || 0}`;
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                });
+
+                state.pendingFiles = state.pendingFiles.concat(fresh);
+                renderPickedFiles();
+            }
+
+            function readPayload(file) {
+                return new Promise((resolve, reject) => {
+                    const baseName = (String(file.name || 'foto.jpg').replace(/\s+/g, '-').replace(/[^a-zA-Z0-9._-]/g, '')) || 'foto.jpg';
+                    const skipCompress = /image\/(svg\+xml|gif)/i.test(file.type || '') || /\.(svg|gif)$/i.test(baseName);
+                    const compress = !skipCompress && (file.size || 0) > 1.4 * 1024 * 1024;
+
+                    const reader = new FileReader();
+                    reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+                    reader.onload = () => {
+                        const dataUrl = String(reader.result || '');
+                        if (!compress) {
+                            resolve({
+                                base64: dataUrl.includes(',') ? dataUrl.split(',')[1] : '',
+                                finalName: baseName
+                            });
+                            return;
+                        }
+
+                        const img = new Image();
+                        img.onerror = () => resolve({
+                            base64: dataUrl.includes(',') ? dataUrl.split(',')[1] : '',
+                            finalName: baseName
+                        });
+                        img.onload = () => {
+                            try {
+                                const maxDim = 2048;
+                                let { width, height } = img;
+                                if (width > maxDim || height > maxDim) {
+                                    const ratio = Math.min(maxDim / width, maxDim / height);
+                                    width = Math.round(width * ratio);
+                                    height = Math.round(height * ratio);
+                                }
+                                const canvas = document.createElement('canvas');
+                                canvas.width = width;
+                                canvas.height = height;
+                                const ctx = canvas.getContext('2d');
+                                if (!ctx) {
+                                    resolve({
+                                        base64: dataUrl.includes(',') ? dataUrl.split(',')[1] : '',
+                                        finalName: baseName
+                                    });
+                                    return;
+                                }
+                                ctx.drawImage(img, 0, 0, width, height);
+                                const jpgUrl = canvas.toDataURL('image/jpeg', 0.85);
+                                resolve({
+                                    base64: jpgUrl.includes(',') ? jpgUrl.split(',')[1] : '',
+                                    finalName: baseName.replace(/\.[^.]+$/, '.jpg')
+                                });
+                            } catch (_) {
+                                resolve({
+                                    base64: dataUrl.includes(',') ? dataUrl.split(',')[1] : '',
+                                    finalName: baseName
+                                });
+                            }
+                        };
+                        img.src = dataUrl;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async function putGhFile(cfg, finalName, base64, salt) {
+                const fileName = `${Date.now()}-${salt}-${finalName}`;
+                const fullPath = cfg.folder ? `${cfg.folder}/${fileName}` : fileName;
+                const proxyUrl = getProxyUrl();
+
+                if (proxyUrl) {
+                    const res = await fetch(proxyUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            action: 'upload',
+                            owner: cfg.owner,
+                            repo: cfg.repo,
+                            path: fullPath,
+                            fileName,
+                            branch: cfg.branch,
+                            message: `Subir ${fileName} desde galleryprado`,
+                            content: base64
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const errBody = await res.json().catch(() => ({}));
+                        throw new Error(errBody.error || errBody.message || `Error ${res.status} al subir ${finalName}.`);
+                    }
+                    return;
+                }
+
+                const endpoint = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodePath(fullPath)}`;
+
+                const res = await fetch(endpoint, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: `Subir ${fileName} desde galleryprado`,
+                        content: base64,
+                        branch: cfg.branch
+                    })
+                });
+
+                if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    throw new Error(errBody.message || `Error ${res.status} al subir ${finalName}.`);
+                }
+            }
+
+            async function handleUploadSubmit(e) {
+                if (e) e.preventDefault();
+                if (state.pendingFiles.length === 0) return;
+
+                const btn = $('uploadSubmitBtn');
+                const status = $('uploadStatus');
+                const cfg = getGhConfig();
+                const uploadProxyUrl = getProxyUrl();
+
+                if (!cfg || (!cfg.token && !uploadProxyUrl)) {
+                    if (status) {
+                        status.textContent = 'Escribe tu token de GitHub arriba o configura un proxy para subir.';
+                        status.classList.remove('hidden');
+                    }
+                    $('uploadTokenInput')?.focus();
+                    return;
+                }
+
+                if (btn) btn.disabled = true;
+                if (status) {
+                    status.textContent = 'Subiendo fotos...';
+                    status.classList.remove('hidden');
+                }
+
+                const queue = [...state.pendingFiles];
+                let uploadedCount = 0;
+
+                try {
+                    for (let i = 0; i < queue.length; i++) {
+                        if (status) {
+                            status.textContent = `Subiendo ${i + 1} de ${queue.length}...`;
+                        }
+                        const payload = await readPayload(queue[i]);
+                        if (!payload.base64) {
+                            throw new Error(`No se pudo procesar ${queue[i].name}.`);
+                        }
+                        await putGhFile(cfg, payload.finalName, payload.base64, i + 1);
+                        uploadedCount += 1;
+                    }
+
+                    closeModal('uploadModal');
+                    resetUpload();
+                    await loadGallery();
+                    showToast(uploadedCount === 1 ? 'Foto subida a GitHub' : `${uploadedCount} fotos subidas a GitHub`);
+                } catch (err) {
+                    if (status) {
+                        status.textContent = err.message || 'Error al subir las fotos.';
+                        status.classList.remove('hidden');
+                    }
+                    showToast(err.message || 'Error al subir las fotos');
+                } finally {
+                    if (btn) {
+                        btn.disabled = state.pendingFiles.length === 0;
+                        btn.textContent = state.pendingFiles.length > 1
+                            ? `Subir (${state.pendingFiles.length})`
+                            : 'Subir';
+                    }
+                }
+            }
+
+            async function confirmDelete() {
+                const confirmBtn = $('confirmDeleteBtn');
+                const cancelBtn = $('cancelDeleteBtn');
+                const status = $('viewerStatus');
+                const cfg = getGhConfig();
+
+                let indices = [];
+                const singleIndex = state.deleteIndex;
+                if (state.batchDeleteIndices.length > 0) {
+                    indices = [...state.batchDeleteIndices];
+                } else if (singleIndex >= 0 && singleIndex < state.photos.length) {
+                    indices = [singleIndex];
+                }
+
+                const targets = indices
+                    .filter((i) => i >= 0 && i < state.photos.length)
+                    .map((i) => state.photos[i]);
+
+                if (targets.length === 0) {
+                    closeModal('deleteModal');
+                    return;
+                }
+
+                if (confirmBtn) confirmBtn.disabled = true;
+                if (cancelBtn) cancelBtn.disabled = true;
+
+                try {
+                    const demoOnly = targets.filter((t) => Boolean(t && t.isDemo));
+                    const repoOnly = targets.filter((t) => cfg && !t.isDemo);
+                    const deletedRepoIds = new Set();
+                    const deleteProxyUrl = getProxyUrl();
+                    if (repoOnly.length > 0) {
+                        if (!cfg.token && !deleteProxyUrl) throw new Error('Configura tu token de GitHub o un proxy para eliminar fotos del repositorio.');
+                        if (status) status.textContent = 'Eliminando de GitHub...';
+
+                        for (let i = 0; i < repoOnly.length; i++) {
+                            const item = repoOnly[i];
+                            let res;
+                            if (deleteProxyUrl) {
+                                res = await fetch(deleteProxyUrl, {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        action: 'delete',
+                                        owner: cfg.owner,
+                                        repo: cfg.repo,
+                                        path: item.path,
+                                        sha: item.sha,
+                                        branch: cfg.branch,
+                                        message: `Eliminar ${item.name} desde galleryprado`
+                                    })
+                                });
+                            } else {
+                                const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodePath(item.path)}`;
+                                res = await fetch(url, {
+                                    method: 'DELETE',
+                                    headers: {
+                                        'Authorization': `Bearer ${cfg.token}`,
+                                        'Accept': 'application/vnd.github+json',
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        message: `Eliminar ${item.name} desde galleryprado`,
+                                        sha: item.sha,
+                                        branch: cfg.branch
+                                    })
+                                });
+                            }
+                            if (!res.ok) {
+                                const body = await res.json().catch(() => ({}));
+                                const partialIds = new Set([...demoOnly.map((d) => d.id), ...deletedRepoIds]);
+                                if (partialIds.size > 0) {
+                                    state.photos = state.photos.filter((p) => !partialIds.has(p.id));
+                                    renderGrid();
+                                }
+                                throw new Error(body.error || body.message || `Error ${res.status} al eliminar.`);
+                            }
+                            deletedRepoIds.add(item.id);
+                        }
+                    }
+
+                    const removedIds = new Set([...demoOnly.map((t) => t.id), ...deletedRepoIds]);
+                    state.photos = state.photos.filter((p) => !removedIds.has(p.id));
+                    state.demoItems = state.demoItems.filter((d) => !removedIds.has(d.id));
+
+                    const wasSingleViewer = singleIndex >= 0;
+
+                    closeModal('deleteModal');
+                    state.deleteIndex = -1;
+                    state.batchDeleteIndices = [];
+                    exitSelectMode();
+                    renderGrid();
+                    requestAnimationFrame(() => syncGalleryScrubber(false));
+
+                    if (wasSingleViewer) {
+                        if (state.photos.length === 0) {
+                            closeViewer();
+                        } else {
+                            const nextIdx = Math.min(singleIndex, state.photos.length - 1);
+                            openViewer(nextIdx);
+                        }
+                    }
+
+                    if (status) {
+                        status.textContent = '';
+                        status.classList.add('hidden');
+                    }
+                    showToast(targets.length === 1 ? 'Foto eliminada' : `${targets.length} fotos eliminadas`);
+                } catch (err) {
+                    if (status) {
+                        status.textContent = err.message || 'No se pudo eliminar.';
+                        status.classList.remove('hidden');
+                    }
+                    showToast(err.message || 'Error al eliminar');
+                } finally {
+                    if (confirmBtn) confirmBtn.disabled = false;
+                    if (cancelBtn) cancelBtn.disabled = false;
+                }
+            }
+
+            /* =================================================================
+               CUADRÍCULA, BARRA DESLIZABLE Y VISOR CON ZOOM EN PUNTO / PELLIZCO
+               ================================================================= */
+            function renderGrid() {
+                const grid = $('galleryGrid');
+                const emptyBox = $('emptyStateBox');
+                if (!grid) return;
+
+                grid.innerHTML = '';
+
+                if (!Array.isArray(state.photos) || state.photos.length === 0) {
+                    emptyBox?.classList.remove('hidden');
+                    syncGalleryScrubber(false);
+                    return;
+                }
+
+                emptyBox?.classList.add('hidden');
+
+                const frag = document.createDocumentFragment();
+                state.photos.forEach((photo, idx) => {
+                    const tile = document.createElement('button');
+                    tile.type = 'button';
+                    tile.className = 'photo-tile is-loading';
+                    tile.dataset.idx = String(idx);
+                    tile.setAttribute('aria-label', `Abrir ${cleanFileLabel(photo.name || `foto ${idx + 1}`)}`);
+
+                    const img = document.createElement('img');
+                    img.alt = cleanFileLabel(photo.name || `Foto ${idx + 1}`);
+                    img.decoding = 'async';
+                    img.loading = idx < 12 ? 'eager' : 'lazy';
+                    img.src = photo.url;
+
+                    img.addEventListener('load', () => {
+                        tile.classList.remove('is-loading');
+                        tile.classList.add('is-loaded');
+                        syncGalleryScrubber(false);
+                    }, { once: true });
+
+                    img.addEventListener('error', () => {
+                        tile.classList.remove('is-loading');
+                        if (!photo.isDemo) {
+                            const fallback = getDemoCollection()[idx % getDemoCollection().length];
+                            if (fallback && img.src !== fallback.url) {
+                                img.src = fallback.url;
+                                tile.classList.add('is-loaded');
+                                return;
+                            }
+                        }
+                        tile.classList.add('is-loaded');
+                    }, { once: true });
+
+                    tile.addEventListener('click', () => {
+                        resetInactivityTimer();
+                        if (state.selectMode) {
+                            togglePhotoSelection(idx);
+                        } else {
+                            openViewer(idx);
+                        }
+                    });
+
+                    tile.appendChild(img);
+                    frag.appendChild(tile);
+                });
+
+                grid.appendChild(frag);
+                syncSelectUi();
+                syncGalleryScrubber(false);
+            }
+
+            function getScrollMetrics() {
+                const docEl = document.documentElement;
+                const scrollTop = window.scrollY || docEl.scrollTop || 0;
+                const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+                return { scrollTop, maxScroll };
+            }
+
+            function syncGalleryScrubber(showBubble = false) {
+                const scrubber = $('galleryScrubber');
+                const thumb = $('galleryScrubberThumb');
+                const bubble = $('galleryScrubberBubble');
+                if (!scrubber || !thumb) return;
+
+                const { scrollTop, maxScroll } = getScrollMetrics();
+                const hasOverflow = state.unlocked && maxScroll > 16;
+
+                scrubber.classList.toggle('hidden', !hasOverflow);
+                if (!hasOverflow) {
+                    bubble?.classList.add('hidden');
+                    return;
+                }
+
+                const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, scrollTop / maxScroll)) : 0;
+                const trackHeight = Math.max(60, scrubber.clientHeight || 240);
+                const thumbHeight = thumb.offsetHeight || 52;
+                const travel = Math.max(0, trackHeight - thumbHeight);
+                const topPx = ratio * travel;
+
+                thumb.style.top = `${topPx}px`;
+                thumb.style.transform = 'translate(-50%, 0%)';
+                scrubber.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+
+                if (bubble) {
+                    if (showBubble || state.isScrubbing) {
+                        const total = state.photos.length;
+                        const currentApprox = total > 0 ? Math.min(total, Math.max(1, Math.round(ratio * (total - 1)) + 1)) : 0;
+                        bubble.textContent = `${currentApprox} / ${total} · ${Math.round(ratio * 100)}%`;
+                        bubble.classList.remove('hidden');
+                    } else {
+                        bubble.classList.add('hidden');
+                    }
+                }
+            }
+
+            function scrubToClientY(clientY) {
+                const scrubber = $('galleryScrubber');
+                if (!scrubber) return;
+                const rect = scrubber.getBoundingClientRect();
+                const thumb = $('galleryScrubberThumb');
+                const thumbHeight = thumb ? (thumb.offsetHeight || 52) : 52;
+                const usable = Math.max(1, rect.height - thumbHeight);
+                const relY = Math.max(0, Math.min(usable, clientY - rect.top - thumbHeight / 2));
+                const ratio = relY / usable;
+                const { maxScroll } = getScrollMetrics();
+
+                window.scrollTo({
+                    top: ratio * maxScroll,
+                    behavior: 'auto'
+                });
+                resetInactivityTimer();
+                syncGalleryScrubber(true);
+            }
+
+            function openViewer(index) {
+                if (!Array.isArray(state.photos) || index < 0 || index >= state.photos.length) return;
+                state.viewerIndex = index;
+                const photo = state.photos[index];
+                const modal = $('viewerModal');
+                const img = $('viewerImage');
+                const counter = $('viewerCounter');
+                const nameEl = $('viewerFileName');
+                const statusEl = $('viewerStatus');
+
+                resetViewerTransform();
+                if (counter) counter.textContent = `${index + 1} / ${state.photos.length}`;
+                if (nameEl) nameEl.textContent = cleanFileLabel(photo.name || `foto-${index + 1}`);
+                if (statusEl) statusEl.textContent = photo.isDemo ? 'Muestra local' : 'GitHub';
+
+                if (img) {
+                    img.alt = cleanFileLabel(photo.name || 'Imagen');
+                    img.src = photo.url;
+                }
+
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    modal.classList.remove('is-opening');
+                    void modal.offsetWidth;
+                    modal.classList.add('is-opening');
+                }
+            }
+
+            function stepViewer(delta) {
+                if (state.photos.length === 0 || state.viewerIndex < 0) return;
+                const next = (state.viewerIndex + delta + state.photos.length) % state.photos.length;
+                openViewer(next);
+            }
+
+            function openSingleDeleteModal(index) {
+                if (index < 0 || index >= state.photos.length) return;
+                const photo = state.photos[index];
+                if (photo && !photo.isDemo && !ensureWriteToken('borrar esta foto de GitHub')) {
+                    return;
+                }
+                state.deleteIndex = index;
+                state.batchDeleteIndices = [];
+                const desc = $('deleteModalDesc');
+                if (desc) {
+                    desc.textContent = 'Esta foto desaparecerá del todo y no se podrá recuperar.';
+                }
+                openModal('deleteModal');
+            }
+
+            function getTouchDistance(t1, t2) {
+                const dx = t2.clientX - t1.clientX;
+                const dy = t2.clientY - t1.clientY;
+                return Math.hypot(dx, dy);
+            }
+
+            function bindViewerGestures() {
+                const stage = $('viewerStage');
+                const img = $('viewerImage');
+                if (!stage || !img) return;
+
+                stage.addEventListener('wheel', (e) => {
+                    if ($('viewerModal')?.classList.contains('hidden')) return;
+                    e.preventDefault();
+                    resetInactivityTimer();
+                    const step = e.deltaY < 0 ? 0.25 : -0.25;
+                    setViewerZoomAtPoint(state.zoomScale + step, e.clientX, e.clientY, true);
+                }, { passive: false });
+
+                stage.addEventListener('dblclick', (e) => {
+                    if ($('viewerModal')?.classList.contains('hidden')) return;
+                    e.preventDefault();
+                    resetInactivityTimer();
+                    if (state.zoomScale > 1.05) {
+                        setViewerZoomAtPoint(1, e.clientX, e.clientY, true);
+                    } else {
+                        setViewerZoomAtPoint(2.2, e.clientX, e.clientY, true);
+                    }
+                });
+
+                stage.addEventListener('touchstart', (e) => {
+                    if ($('viewerModal')?.classList.contains('hidden')) return;
+                    resetInactivityTimer();
+
+                    if (e.touches.length === 2) {
+                        state.isDragging = false;
+                        state.pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+                        state.pinchStartScale = state.zoomScale;
+                        state.pinchLastMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                        state.pinchLastMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                        return;
+                    }
+
+                    if (e.touches.length === 1) {
+                        const touch = e.touches[0];
+                        const now = Date.now();
+                        if (now - state.lastTapTime < 290) {
+                            e.preventDefault();
+                            state.lastTapTime = 0;
+                            if (state.zoomScale > 1.05) {
+                                setViewerZoomAtPoint(1, touch.clientX, touch.clientY, true);
+                            } else {
+                                setViewerZoomAtPoint(2.2, touch.clientX, touch.clientY, true);
+                            }
+                            return;
+                        }
+                        state.lastTapTime = now;
+
+                        if (state.zoomScale > 1) {
+                            state.isDragging = true;
+                            state.dragStartX = touch.clientX;
+                            state.dragStartY = touch.clientY;
+                            state.dragOriginX = state.panX;
+                            state.dragOriginY = state.panY;
+                        } else {
+                            state.isDragging = true;
+                            state.dragStartX = touch.clientX;
+                            state.dragStartY = touch.clientY;
+                            state.dragOriginX = 0;
+                            state.dragOriginY = 0;
+                        }
+                    }
+                }, { passive: false });
+
+                stage.addEventListener('touchmove', (e) => {
+                    if ($('viewerModal')?.classList.contains('hidden')) return;
+
+                    if (e.touches.length === 2 && state.pinchStartDist > 0) {
+                        e.preventDefault();
+                        const dist = getTouchDistance(e.touches[0], e.touches[1]);
+                        const scaleRatio = dist / state.pinchStartDist;
+                        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+
+                        if (state.pinchLastMidX !== null && state.pinchLastMidY !== null) {
+                            state.panX += midX - state.pinchLastMidX;
+                            state.panY += midY - state.pinchLastMidY;
+                        }
+                        state.pinchLastMidX = midX;
+                        state.pinchLastMidY = midY;
+
+                        setViewerZoomAtPoint(state.pinchStartScale * scaleRatio, midX, midY, false);
+                        return;
+                    }
+
+                    if (e.touches.length === 1 && state.isDragging) {
+                        const touch = e.touches[0];
+                        const dx = touch.clientX - state.dragStartX;
+                        const dy = touch.clientY - state.dragStartY;
+
+                        if (state.zoomScale > 1) {
+                            e.preventDefault();
+                            state.panX = state.dragOriginX + dx;
+                            state.panY = state.dragOriginY + dy;
+                            clampPan();
+                            applyViewerTransform(false);
+                        }
+                    }
+                }, { passive: false });
+
+                stage.addEventListener('touchend', (e) => {
+                    if ($('viewerModal')?.classList.contains('hidden')) return;
+
+                    if (e.touches.length < 2) {
+                        state.pinchStartDist = 0;
+                        state.pinchLastMidX = null;
+                        state.pinchLastMidY = null;
+                    }
+
+                    if (e.touches.length === 0) {
+                        if (state.zoomScale <= 1 && state.isDragging) {
+                            const lastX = e.changedTouches[0]?.clientX ?? state.dragStartX;
+                            const lastY = e.changedTouches[0]?.clientY ?? state.dragStartY;
+                            const dx = lastX - state.dragStartX;
+                            const dy = lastY - state.dragStartY;
+                            if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+                                stepViewer(dx < 0 ? 1 : -1);
+                            }
+                        }
+                        state.isDragging = false;
+                        if (state.zoomScale < 1) {
+                            setViewerZoom(1, true);
+                        }
+                    }
+                });
+            }
+
+            /* =================================================================
+               INICIALIZACIÓN ÚNICA DE EVENTOS Y ARRANQUE
+               ================================================================= */
+            function initApp() {
+                if (state.initialized) return;
+                state.initialized = true;
+
+                state.sessionToken = loadSavedToken();
+                const savedTokenInput = $('uploadTokenInput');
+                if (savedTokenInput && state.sessionToken) {
+                    savedTokenInput.value = state.sessionToken;
+                }
+                updateRepoSub();
+
+                // Pantalla de bloqueo
+                $('revealUnlockBtn')?.addEventListener('click', () => {
+                    setUnlockExpanded(true, true);
+                });
+
+                $('collapseUnlockBtn')?.addEventListener('click', () => {
+                    setUnlockExpanded(false, false);
+                });
+
+                $('authForm')?.addEventListener('submit', handleAuthSubmit);
+
+                $('toggleEyeBtn')?.addEventListener('click', () => {
+                    const input = $('authPasswordInput');
+                    if (!input) return;
+                    input.type = input.type === 'password' ? 'text' : 'password';
+                    input.focus();
+                });
+
+                const authPanel = document.querySelector('.auth-panel');
+                authPanel?.addEventListener('touchstart', (e) => {
+                    if (e.touches && e.touches.length === 1) {
+                        state.lockSwipeStartY = e.touches[0].clientY;
+                    }
+                }, { passive: true });
+
+                authPanel?.addEventListener('touchend', (e) => {
+                    if (!e.changedTouches || e.changedTouches.length === 0) return;
+                    const dy = e.changedTouches[0].clientY - state.lockSwipeStartY;
+                    if (!state.unlockExpanded && Math.abs(dy) > 36) {
+                        setUnlockExpanded(true, true);
+                    }
+                }, { passive: true });
+
+                // Botones del dock inferior
+                $('dockAddBtn')?.addEventListener('click', () => {
+                    resetInactivityTimer();
+                    selectDockBtn($('dockAddBtn'));
+                    resetUpload();
+                    openModal('uploadModal');
+                });
+
+                $('emptyAddBtn')?.addEventListener('click', () => {
+                    resetInactivityTimer();
+                    selectDockBtn($('dockAddBtn'));
+                    resetUpload();
+                    openModal('uploadModal');
+                });
+
+                $('dockRefreshBtn')?.addEventListener('click', () => {
+                    resetInactivityTimer();
+                    selectDockBtn($('dockRefreshBtn'));
+                    refreshGallery();
+                });
+
+                $('dockSelectBtn')?.addEventListener('click', () => {
+                    resetInactivityTimer();
+                    toggleSelectMode();
+                });
+
+                $('dockKeyBtn')?.addEventListener('click', () => {
+                    resetInactivityTimer();
+                    selectDockBtn($('dockKeyBtn'));
+                    openKeyDialog();
+                });
+
+                $('dockLockBtn')?.addEventListener('click', () => {
+                    selectDockBtn($('dockLockBtn'));
+                    lockScreenView();
+                    showToast('Galería bloqueada');
+                });
+
+                // Barra de selección múltiple
+                $('batchDownloadBtn')?.addEventListener('click', () => {
+                    resetInactivityTimer();
+                    handleBatchDownload();
+                });
+
+                $('batchDeleteBtn')?.addEventListener('click', () => {
+                    resetInactivityTimer();
+                    openBatchDeleteModal();
+                });
+
+                $('batchDoneBtn')?.addEventListener('click', () => {
+                    resetInactivityTimer();
+                    exitSelectMode();
+                });
+
+                // Cerrar modales desde botones y backdrop
+                document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const targetId = btn.getAttribute('data-close-modal');
+                        if (targetId === 'uploadModal') {
+                            dismissUploadModal(true);
+                        } else if (targetId) {
+                            closeModal(targetId);
+                        }
+                    });
+                });
+
+                ['uploadModal', 'keyModal', 'deleteModal'].forEach((modalId) => {
+                    const backdrop = $(modalId);
+                    backdrop?.addEventListener('click', (e) => {
+                        if (e.target === backdrop) {
+                            if (modalId === 'uploadModal') {
+                                dismissUploadModal(false);
+                            } else {
+                                closeModal(modalId);
+                            }
+                        }
+                    });
+                });
+
+                // Subida de archivos y drag & drop
+                const dropZone = $('dropZone');
+                const picker = $('filePickerInput');
+
+                dropZone?.addEventListener('click', () => picker?.click());
+                dropZone?.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        picker?.click();
+                    }
+                });
+
+                dropZone?.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('is-dragover');
+                });
+
+                dropZone?.addEventListener('dragleave', () => {
+                    dropZone.classList.remove('is-dragover');
+                });
+
+                dropZone?.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('is-dragover');
+                    if (e.dataTransfer?.files) {
+                        addSelectedFiles(e.dataTransfer.files);
+                    }
+                });
+
+                picker?.addEventListener('change', () => {
+                    if (picker.files) {
+                        addSelectedFiles(picker.files);
+                    }
+                    picker.value = '';
+                });
+
+                $('uploadForm')?.addEventListener('submit', handleUploadSubmit);
+                $('keyForm')?.addEventListener('submit', handleKeySubmit);
+
+                // Visor de imagen
+                $('viewerCloseBtn')?.addEventListener('click', closeViewer);
+                $('viewerPrevBtn')?.addEventListener('click', () => stepViewer(-1));
+                $('viewerNextBtn')?.addEventListener('click', () => stepViewer(1));
+                $('viewerZoomInBtn')?.addEventListener('click', () => setViewerZoom(state.zoomScale + 0.4, true));
+                $('viewerZoomOutBtn')?.addEventListener('click', () => setViewerZoom(state.zoomScale - 0.4, true));
+                $('viewerZoomResetBtn')?.addEventListener('click', () => setViewerZoom(1, true));
+
+                $('viewerDownloadBtn')?.addEventListener('click', async () => {
+                    if (state.viewerIndex < 0 || state.viewerIndex >= state.photos.length) return;
+                    const photo = state.photos[state.viewerIndex];
+                    try {
+                        showToast('Descargando foto...');
+                        await downloadPhotoItem(photo, cleanFileLabel(photo.name || 'foto.jpg'));
+                    } catch (err) {
+                        showToast(err.message || 'No se pudo descargar');
+                    }
+                });
+
+                $('viewerDeleteBtn')?.addEventListener('click', () => {
+                    if (state.viewerIndex >= 0) {
+                        openSingleDeleteModal(state.viewerIndex);
+                    }
+                });
+
+                $('cancelDeleteBtn')?.addEventListener('click', () => {
+                    state.deleteIndex = -1;
+                    state.batchDeleteIndices = [];
+                    closeModal('deleteModal');
+                });
+
+                $('confirmDeleteBtn')?.addEventListener('click', confirmDelete);
+
+                bindViewerGestures();
+
+                // Barra deslizable lateral de la galería
+                const scrubber = $('galleryScrubber');
+                scrubber?.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    state.isScrubbing = true;
+                    scrubber.classList.add('is-scrubbing');
+                    try {
+                        scrubber.setPointerCapture(e.pointerId);
+                    } catch (_) {
+                        // Ignorar si no soporta pointer capture
+                    }
+                    scrubToClientY(e.clientY);
+                });
+
+                scrubber?.addEventListener('pointermove', (e) => {
+                    if (!state.isScrubbing) return;
+                    scrubToClientY(e.clientY);
+                });
+
+                const endScrub = () => {
+                    if (!state.isScrubbing) return;
+                    state.isScrubbing = false;
+                    scrubber?.classList.remove('is-scrubbing');
+                    syncGalleryScrubber(false);
+                };
+
+                scrubber?.addEventListener('pointerup', endScrub);
+                scrubber?.addEventListener('pointercancel', endScrub);
+
+                scrubber?.addEventListener('keydown', (e) => {
+                    const { scrollTop, maxScroll } = getScrollMetrics();
+                    if (maxScroll <= 0) return;
+                    const step = Math.max(80, window.innerHeight * 0.25);
+                    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+                        e.preventDefault();
+                        window.scrollTo({ top: Math.min(maxScroll, scrollTop + step), behavior: 'auto' });
+                        syncGalleryScrubber(true);
+                    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+                        e.preventDefault();
+                        window.scrollTo({ top: Math.max(0, scrollTop - step), behavior: 'auto' });
+                        syncGalleryScrubber(true);
+                    }
+                });
+
+                window.addEventListener('scroll', () => {
+                    if (state.unlocked) {
+                        resetInactivityTimer();
+                        syncGalleryScrubber(state.isScrubbing);
+                    }
+                }, { passive: true });
+
+                window.addEventListener('resize', () => {
+                    if (state.unlocked) {
+                        syncGalleryScrubber(false);
+                    }
+                    if (!$('viewerModal')?.classList.contains('hidden') && state.zoomScale > 1) {
+                        clampPan();
+                        applyViewerTransform(false);
+                    }
+                });
+
+                // Atajos de teclado
+                document.addEventListener('keydown', (e) => {
+                    if (state.unlocked) resetInactivityTimer();
+
+                    if (e.key === 'Escape') {
+                        if (!$('deleteModal')?.classList.contains('hidden')) {
+                            state.deleteIndex = -1;
+                            state.batchDeleteIndices = [];
+                            closeModal('deleteModal');
+                            return;
+                        }
+                        if (!$('keyModal')?.classList.contains('hidden')) {
+                            closeModal('keyModal');
+                            return;
+                        }
+                        if (!$('uploadModal')?.classList.contains('hidden')) {
+                            dismissUploadModal(false);
+                            return;
+                        }
+                        if (!$('viewerModal')?.classList.contains('hidden')) {
+                            closeViewer();
+                            return;
+                        }
+                        if (state.selectMode) {
+                            exitSelectMode();
+                        }
+                        return;
+                    }
+
+                    if (!$('viewerModal')?.classList.contains('hidden')) {
+                        if (e.key === 'ArrowLeft') {
+                            e.preventDefault();
+                            stepViewer(-1);
+                        } else if (e.key === 'ArrowRight') {
+                            e.preventDefault();
+                            stepViewer(1);
+                        } else if (e.key === '+' || e.key === '=') {
+                            e.preventDefault();
+                            setViewerZoom(state.zoomScale + 0.35, true);
+                        } else if (e.key === '-') {
+                            e.preventDefault();
+                            setViewerZoom(state.zoomScale - 0.35, true);
+                        } else if (e.key === '0') {
+                            e.preventDefault();
+                            setViewerZoom(1, true);
+                        }
+                    }
+                });
+
+                // Bloqueo tras ausencia prolongada en segundo plano
+                document.addEventListener('visibilitychange', () => {
+                    if (!state.unlocked) return;
+                    if (document.hidden) {
+                        clearHiddenLockTimer();
+                        state.hiddenLockTimer = setTimeout(() => {
+                            if (!state.unlocked || !document.hidden) return;
+                            if (hasPendingUploadChanges()) return;
+                            lockScreenView();
+                        }, HIDDEN_LOCK_MS);
+                    } else {
+                        clearHiddenLockTimer();
+                        resetInactivityTimer();
+                    }
+                });
+
+                window.addEventListener('beforeunload', () => {
+                    if (state.fetchController) state.fetchController.abort();
+                    revokePreviews();
+                    if (state.audioCtx && typeof state.audioCtx.close === 'function') {
+                        state.audioCtx.close().catch(() => {});
+                    }
+                });
+
+                lockScreenView();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp, { once: true });
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
