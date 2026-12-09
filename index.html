@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -2171,7 +2171,15 @@
                     const headers = { 'Accept': 'application/vnd.github+json' };
                     if (cfg.token) headers['Authorization'] = `Bearer ${cfg.token}`;
 
-                    const res = await fetch(url, { headers, signal: controller.signal, cache: 'no-cache' });
+                    let res = await fetch(url, { headers, signal: controller.signal, cache: 'no-cache' });
+                    if ((res.status === 401 || res.status === 403) && cfg.token) {
+                        saveTokenLocally('');
+                        res = await fetch(url, {
+                            headers: { 'Accept': 'application/vnd.github+json' },
+                            signal: controller.signal,
+                            cache: 'no-cache'
+                        });
+                    }
                     if (res.status === 404) return [];
                     if (!res.ok) {
                         const body = await res.json().catch(() => ({}));
