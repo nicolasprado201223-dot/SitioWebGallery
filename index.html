@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -1402,7 +1402,6 @@
                 sessionPassword: DEFAULT_PASSWORD,
                 sessionToken: '',
                 photos: [],
-                demoItems: [],
                 viewerIndex: -1,
                 deleteIndex: -1,
                 batchDeleteIndices: [],
@@ -1869,9 +1868,7 @@
                     return;
                 }
                 const list = [...state.selectedIndices].sort((a, b) => a - b);
-                const selectedPhotos = list.map((i) => state.photos[i]).filter(Boolean);
-                const hasRepoPhotos = selectedPhotos.some((p) => !p.isDemo);
-                if (hasRepoPhotos && !ensureWriteToken('borrar fotos de GitHub')) {
+                if (!ensureWriteToken('borrar fotos de GitHub')) {
                     return;
                 }
                 state.batchDeleteIndices = list;
@@ -2158,28 +2155,7 @@
             }
 
             function getDemoCollection() {
-                if (state.demoItems.length === 0) {
-                    const presets = [
-                        '<circle cx="400" cy="300" r="135" fill="#181818"/><circle cx="400" cy="300" r="52" fill="#262626"/>',
-                        '<polygon points="90,470 300,200 490,370 710,165 710,470" fill="#242424"/><circle cx="215" cy="155" r="42" fill="#181818"/>',
-                        '<rect x="155" y="135" width="215" height="330" rx="20" fill="#181818"/><rect x="430" y="135" width="215" height="330" rx="20" fill="#242424"/>',
-                        '<circle cx="315" cy="300" r="140" fill="#181818"/><circle cx="485" cy="300" r="140" fill="#242424"/>',
-                        '<rect x="125" y="165" width="550" height="270" rx="135" fill="#181818"/><circle cx="400" cy="300" r="74" fill="#060606"/>',
-                        '<polygon points="400,115 645,485 155,485" fill="#181818"/><circle cx="400" cy="355" r="60" fill="#242424"/>'
-                    ];
-                    const totalSamples = 36;
-                    state.demoItems = Array.from({ length: totalSamples }, (_, i) => {
-                        const shape = presets[i % presets.length];
-                        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600"><rect width="800" height="600" fill="${i % 2 === 0 ? '#060606' : '#111111'}"/>${shape}<text x="56" y="102" fill="#9a9a9a" font-family="sans-serif" font-size="36" font-weight="700">#${String(i + 1).padStart(2, '0')}</text></svg>`;
-                        return {
-                            id: `demo-${i + 1}`,
-                            name: `muestra-${i + 1}.svg`,
-                            isDemo: true,
-                            url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
-                        };
-                    });
-                }
-                return state.demoItems;
+                return [];
             }
 
             async function fetchGhImages(cfg) {
@@ -2229,7 +2205,7 @@
                 const cfg = getGhConfig();
 
                 if (!cfg) {
-                    state.photos = sortNewestFirst(getDemoCollection());
+                    state.photos = getDemoCollection();
                     if (state.unlocked) {
                         renderGrid();
                         syncSelectUi();
@@ -2246,12 +2222,12 @@
                     }
                 } catch (err) {
                     if (err && err.name === 'AbortError') return;
-                    state.photos = sortNewestFirst(getDemoCollection());
+                    state.photos = [];
                     if (state.unlocked) {
                         renderGrid();
                         syncSelectUi();
                         if (!silent) {
-                            showToast(err.message || 'Mostrando respaldo en memoria.');
+                            showToast(err.message || 'No se pudieron cargar las fotos de GitHub.');
                         }
                     }
                 }
@@ -2595,8 +2571,7 @@
                 if (cancelBtn) cancelBtn.disabled = true;
 
                 try {
-                    const demoOnly = targets.filter((t) => Boolean(t && t.isDemo));
-                    const repoOnly = targets.filter((t) => cfg && !t.isDemo);
+                    const repoOnly = targets.filter((t) => cfg && t && t.path && t.sha);
                     const deletedRepoIds = new Set();
                     const deleteProxyUrl = getProxyUrl();
                     if (repoOnly.length > 0) {
@@ -2640,7 +2615,7 @@
                             }
                             if (!res.ok) {
                                 const body = await res.json().catch(() => ({}));
-                                const partialIds = new Set([...demoOnly.map((d) => d.id), ...deletedRepoIds]);
+                                const partialIds = new Set([...deletedRepoIds]);
                                 if (partialIds.size > 0) {
                                     state.photos = state.photos.filter((p) => !partialIds.has(p.id));
                                     renderGrid();
@@ -2651,9 +2626,8 @@
                         }
                     }
 
-                    const removedIds = new Set([...demoOnly.map((t) => t.id), ...deletedRepoIds]);
+                    const removedIds = new Set([...deletedRepoIds]);
                     state.photos = state.photos.filter((p) => !removedIds.has(p.id));
-                    state.demoItems = state.demoItems.filter((d) => !removedIds.has(d.id));
 
                     const wasSingleViewer = singleIndex >= 0;
 
@@ -2730,14 +2704,6 @@
 
                     img.addEventListener('error', () => {
                         tile.classList.remove('is-loading');
-                        if (!photo.isDemo) {
-                            const fallback = getDemoCollection()[idx % getDemoCollection().length];
-                            if (fallback && img.src !== fallback.url) {
-                                img.src = fallback.url;
-                                tile.classList.add('is-loaded');
-                                return;
-                            }
-                        }
                         tile.classList.add('is-loaded');
                     }, { once: true });
 
@@ -2835,7 +2801,7 @@
                 resetViewerTransform();
                 if (counter) counter.textContent = `${index + 1} / ${state.photos.length}`;
                 if (nameEl) nameEl.textContent = cleanFileLabel(photo.name || `foto-${index + 1}`);
-                if (statusEl) statusEl.textContent = photo.isDemo ? 'Muestra local' : 'GitHub';
+                if (statusEl) statusEl.textContent = 'GitHub';
 
                 if (img) {
                     img.alt = cleanFileLabel(photo.name || 'Imagen');
@@ -2858,8 +2824,7 @@
 
             function openSingleDeleteModal(index) {
                 if (index < 0 || index >= state.photos.length) return;
-                const photo = state.photos[index];
-                if (photo && !photo.isDemo && !ensureWriteToken('borrar esta foto de GitHub')) {
+                if (!ensureWriteToken('borrar esta foto de GitHub')) {
                     return;
                 }
                 state.deleteIndex = index;
